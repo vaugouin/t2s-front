@@ -4,9 +4,10 @@
 //
 //	GET               the key form; ?return=index.php?search=... is where to come back to
 //	POST action=save  checks the key with OpenAI, stores it in an HttpOnly cookie limited to the
-//	                  demo prefixes (a session cookie, or 30 days with "remember"), then sends
-//	                  the visitor back with a 303
-//	POST action=forget  removes the cookie
+//	                  demo prefixes, or to T2S_BYOK_COOKIE_PATH when set (a session cookie, or 30
+//	                  days with "remember"), then sends the visitor back with a 303
+//	POST action=forget  removes the cookie, on every path it may have been written to
+//	Both POSTs are refused (403) when another site sends them (f_byoksamesiterequest()).
 //
 //Under any other prefix the page does not exist (404): the site's own key is never replaced there.
 
@@ -21,7 +22,10 @@ if (!$intbyok) {
 	exit;
 }
 
-$arrbyokcookiepaths=f_byokcookiepaths(f_prefixmap(),$strphpself);
+$arrbyokcookiepaths=f_byokcookiepaths(f_prefixmap(),$strphpself,env('T2S_BYOK_COOKIE_PATH',''));
+//Forget clears the per-prefix paths too: a cookie written there before T2S_BYOK_COOKIE_PATH was
+//set would otherwise be sent first to those pages and keep a forgotten key alive.
+$arrbyokforgetpaths=array_values(array_unique(array_merge($arrbyokcookiepaths,f_byokcookiepaths(f_prefixmap(),$strphpself,""))));
 $strbyokhost=strtolower((string)(isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : ""));
 //Secure everywhere except on a local checkout served in plain HTTP. Behind the reverse proxy the
 //site is HTTPS even though PHP itself only sees HTTP, so the flag cannot be read from the request.
@@ -30,11 +34,11 @@ $strbyokmethod=strtoupper((string)(isset($_SERVER['REQUEST_METHOD']) ? $_SERVER[
 $strbyokreturn=f_byokreturnurl(isset($_POST['return']) ? $_POST['return'] : (isset($_GET['return']) ? $_GET['return'] : "index.php"));
 $strbyokstatus="";
 
-function f_byoksetcookie($strvalue,$lngexpires) {
+function f_byoksetcookie($strvalue,$lngexpires,$arrpaths) {
 	//One cookie per demo prefix (f_byokcookiepaths()): the key follows the language switch between
-	//demo prefixes and never reaches a regular one.
-	global $arrbyokcookiepaths,$intbyoksecure;
-	foreach ($arrbyokcookiepaths as $strpath) {
+	//demo prefixes and never reaches a regular one. One cookie at T2S_BYOK_COOKIE_PATH when set.
+	global $intbyoksecure;
+	foreach ($arrpaths as $strpath) {
 		setcookie(f_byokcookiename(),$strvalue,array(
 			"expires" => $lngexpires,
 			"path" => $strpath,
@@ -47,10 +51,17 @@ function f_byoksetcookie($strvalue,$lngexpires) {
 
 header("Cache-Control: no-store");
 
+if ($strbyokmethod=="POST" && !f_byoksamesiterequest($_SERVER)) {
+	http_response_code(403);
+	header("Content-Type: text/plain; charset=utf-8");
+	echo "403 Forbidden";
+	exit;
+}
+
 if ($strbyokmethod=="POST") {
 	$strbyokaction=(isset($_POST['action']) ? (string)$_POST['action'] : "");
 	if ($strbyokaction=="forget") {
-		f_byoksetcookie("",time()-3600);
+		f_byoksetcookie("",time()-3600,$arrbyokforgetpaths);
 		$stropenaiapikey="";
 		$strbyokstatus=get_movie_string('lib_byok_forgotten');
 	} elseif ($strbyokaction=="save") {
@@ -61,7 +72,7 @@ if ($strbyokmethod=="POST") {
 			$strbyokcheck=f_byokcheckkey($strbyokkey);
 			if ($strbyokcheck=="ok") {
 				$intbyokremember=(isset($_POST['remember']) && (string)$_POST['remember']=="1");
-				f_byoksetcookie($strbyokkey,$intbyokremember ? time()+30*24*3600 : 0);
+				f_byoksetcookie($strbyokkey,$intbyokremember ? time()+30*24*3600 : 0,$arrbyokcookiepaths);
 				http_response_code(303);
 				header("Location: ".$strbyokreturn);
 				exit;

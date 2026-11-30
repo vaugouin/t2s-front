@@ -57,6 +57,17 @@ $arrdemomap=array(
 );
 f_check("the key cookie goes to every demo prefix, and to no other",f_byokcookiepaths($arrdemomap,"/demo/openai-key.php"),array("/demo/","/demo-fr/"));
 f_check("no demo prefix in the map: the folder of the page",f_byokcookiepaths(array(),"/demo/openai-key.php"),array("/demo/"));
+echo "\nA POST from another site\n";
+f_check("same origin",f_byoksamesiterequest(array("HTTP_SEC_FETCH_SITE"=>"same-origin","HTTP_ORIGIN"=>"https://demo.example.org","HTTP_HOST"=>"demo.example.org")),true);
+f_check("cross-site fetch metadata",f_byoksamesiterequest(array("HTTP_SEC_FETCH_SITE"=>"cross-site","HTTP_HOST"=>"demo.example.org")),false);
+f_check("same-site but another subdomain",f_byoksamesiterequest(array("HTTP_SEC_FETCH_SITE"=>"same-site","HTTP_HOST"=>"demo.example.org")),false);
+f_check("origin of another host",f_byoksamesiterequest(array("HTTP_ORIGIN"=>"https://evil.example","HTTP_HOST"=>"demo.example.org")),false);
+f_check("origin null",f_byoksamesiterequest(array("HTTP_ORIGIN"=>"null","HTTP_HOST"=>"demo.example.org")),false);
+f_check("old browser, neither header",f_byoksamesiterequest(array("HTTP_HOST"=>"demo.example.org")),true);
+f_check("a configured path replaces the prefixes",f_byokcookiepaths($arrdemomap,"/demo/openai-key.php","/"),array("/"));
+f_check("a configured path gets its trailing slash",f_byokcookiepaths($arrdemomap,"/demo/openai-key.php","/demo"),array("/demo/"));
+f_check("a configured path that is not a plain path is ignored",f_byokcookiepaths($arrdemomap,"/demo/openai-key.php","/; Domain=x"),array("/demo/","/demo-fr/"));
+f_check("an empty configured path keeps the prefixes",f_byokcookiepaths($arrdemomap,"/demo/openai-key.php",""),array("/demo/","/demo-fr/"));
 
 echo "\nOpenAI models only\n";
 f_check("Claude leaves the list",f_byokopenaimodels(array("gpt-6-sol","claude-opus-5-5","gpt-6-luna-decisions")),array("gpt-6-sol","gpt-6-luna-decisions"));
@@ -93,7 +104,9 @@ $strupload=file_get_contents(__DIR__."/../lib/upload-vision.inc.php");
 f_check("the upload shim refuses a demo visitor without a key",strpos($strupload,'!empty($intbyok) && $stropenaiapikey===""')!==false,true);
 $strpage=file_get_contents(__DIR__."/../lib/openai-key.inc.php");
 f_check("the key page does not exist outside the demo mode",strpos($strpage,"if (!\$intbyok) {\n\thttp_response_code(404);")!==false,true);
-f_check("the key cookie is written for each demo prefix",strpos($strpage,'f_byokcookiepaths(f_prefixmap(),$strphpself)')!==false,true);
+f_check("forget also clears the per-prefix paths",strpos($strpage,'f_byoksetcookie("",time()-3600,$arrbyokforgetpaths);')!==false,true);
+f_check("a POST from another site is refused before any action",strpos($strpage,'!f_byoksamesiterequest($_SERVER)')!==false && strpos($strpage,'!f_byoksamesiterequest($_SERVER)')<strpos($strpage,'$strbyokaction='),true);
+f_check("the key cookie is written for each demo prefix, or at the configured path",strpos($strpage,"f_byokcookiepaths(f_prefixmap(),\$strphpself,env('T2S_BYOK_COOKIE_PATH',''))")!==false,true);
 f_check("the key cookie is HttpOnly",strpos($strpage,'"httponly" => true')!==false,true);
 
 echo "\n".$lngchecks." checks, ".$lngfailures." failure(s)\n";

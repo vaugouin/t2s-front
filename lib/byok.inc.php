@@ -58,13 +58,22 @@ if (!function_exists('f_byokcookiepath')) {
 }
 
 if (!function_exists('f_byokcookiepaths')) {
-	function f_byokcookiepaths($arrmap,$strphpself) {
+	function f_byokcookiepaths($arrmap,$strphpself,$strconfiguredpath="") {
 		//Purpose: Every path the key cookie is written to: one per demo prefix, so a visitor who
 		//			switches language (/demo/ to /demo-fr/) keeps their key, while the key still never
 		//			travels to a regular prefix, where the site's own key is used
 		//Params:	$arrmap: prefix map (f_prefixmap())
 		//			$strphpself: PHP_SELF of the request, the fallback when the map lists no demo prefix
+		//			$strconfiguredpath: T2S_BYOK_COOKIE_PATH, one path for the whole host. Set it to /
+		//			when the host serves only demo pages next to the voice agent's demo: the voice
+		//			agent keeps the visitor's key in a cookie of the same name and format, so with
+		//			one path both apps share one key, typed once and forgotten once. Ignored unless
+		//			it is a plain absolute path.
 		//Returns: list of /demo/ style paths, never empty
+		$strconfiguredpath=trim((string)$strconfiguredpath);
+		if (preg_match('#^/[A-Za-z0-9/_.-]*$#',$strconfiguredpath)===1) {
+			return array(rtrim($strconfiguredpath,"/")."/");
+		}
 		$arrpaths=array();
 		if (is_array($arrmap)) {
 			foreach ($arrmap as $arrentry) {
@@ -77,6 +86,31 @@ if (!function_exists('f_byokcookiepaths')) {
 			$arrpaths[]=f_byokcookiepath($strphpself);
 		}
 		return array_values(array_unique($arrpaths));
+	}
+}
+
+if (!function_exists('f_byoksamesiterequest')) {
+	function f_byoksamesiterequest($arrserver) {
+		//Purpose: Was this POST sent by a page of this very site? A form on another site can post
+		//			here too, and the browser would accept the cookie of the answer: without this
+		//			check, another site could plant its own key in the visitor's browser (and, with
+		//			T2S_BYOK_COOKIE_PATH=/, in the voice agent's as well), then read the visitor's
+		//			questions in its OpenAI usage. Same rule as the voice agent's key endpoints.
+		//Params:	$arrserver: $_SERVER
+		//Returns: false when Sec-Fetch-Site names another site, or when Origin names another host;
+		//			true otherwise (an old browser that sends neither header)
+		$strsite=strtolower(trim((string)(isset($arrserver['HTTP_SEC_FETCH_SITE']) ? $arrserver['HTTP_SEC_FETCH_SITE'] : "")));
+		if ($strsite!="" && $strsite!="same-origin" && $strsite!="none") {
+			return false;
+		}
+		$strorigin=trim((string)(isset($arrserver['HTTP_ORIGIN']) ? $arrserver['HTTP_ORIGIN'] : ""));
+		if ($strorigin=="") {
+			return true;
+		}
+		$strhost=strtolower(trim((string)(isset($arrserver['HTTP_HOST']) ? $arrserver['HTTP_HOST'] : "")));
+		$intpos=strpos($strorigin,"://");
+		$strorigihost=strtolower($intpos===false ? $strorigin : substr($strorigin,$intpos+3));
+		return $strhost!="" && $strorigihost==$strhost;
 	}
 }
 
