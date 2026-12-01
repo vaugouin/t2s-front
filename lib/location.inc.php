@@ -2,6 +2,8 @@
 ini_set('memory_limit', -1);
 ini_set('max_execution_time', -1);
 
+//This page reads all its data from the API: no database connection is opened for it.
+$intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 include_once(__DIR__."/movie-sections.inc.php");
@@ -44,23 +46,6 @@ if (!function_exists('f_locationpaginationhtml')) {
 	}
 }
 
-if (!function_exists('f_locationlinksource')) {
-	function f_locationlinksource($strjunction, $strworkcol, $lnglocationid, $strrole, $strscope) {
-		//Purpose: The derived table behind one list of the location sheet: one row per
-		//         work for the role, with VIA_ID_LOCATION, the place the work is actually linked to.
-		//         contained: the links of every place whose ancestor is this one in
-		//         T_WC_T2S_LOCATION_ANCESTOR (the place itself is its own ancestor at DEPTH 0), keeping per
-		//         work the most specific link (DEPTH 0 first, then the lowest ID_LOCATION), as
-		//         /locations/{id} of the API does. direct: the place alone.
-		//Returns: SQL text for FROM ( ... ) X, with ID of the work, VIA_ID_LOCATION, DISPLAY_ORDER, RN
-		$strwhererole="J.LOCATION_ROLE = ".f_stringtosql($strrole)." AND COALESCE(J.DELETED,0) = 0";
-		if ($strscope=="direct") {
-			return "SELECT J.".$strworkcol.", J.ID_LOCATION AS VIA_ID_LOCATION, J.DISPLAY_ORDER, 1 AS RN FROM ".$strjunction." J WHERE J.ID_LOCATION = ".f_longtosql($lnglocationid)." AND ".$strwhererole;
-		}
-		return "SELECT J.".$strworkcol.", J.ID_LOCATION AS VIA_ID_LOCATION, J.DISPLAY_ORDER, ROW_NUMBER() OVER (PARTITION BY J.".$strworkcol." ORDER BY A.DEPTH ASC, J.ID_LOCATION ASC) AS RN FROM T_WC_T2S_LOCATION_ANCESTOR A JOIN ".$strjunction." J ON J.ID_LOCATION = A.ID_LOCATION AND ".$strwhererole." WHERE A.ID_ANCESTOR = ".f_longtosql($lnglocationid);
-	}
-}
-
 if (!function_exists('f_locationviahtml')) {
 	function f_locationviahtml($lnglocationid, $lngviaid, $strvianame) {
 		//Purpose: The small "via <place>" of a row linked to a place inside the sheet's place
@@ -90,38 +75,41 @@ if (!function_exists('f_locationtypelabel')) {
 	}
 }
 
-if ($intdbavailable) {
-	$lnglocationid=f_stringtolong(f_request2("locationid"));
+{
+	$lnglocationid=f_apirequestlong("locationid");
+	$inthttpcode=404;
 	$intfound=false;
 
 	if ($lnglocationid>0) {
 		// T_WC_T2S_LOCATION garde en DELETED = 1 les lieux sortis du perimetre, pour que leur
 		// ID_LOCATION ne soit jamais reattribue : un lieu retire ne doit donc pas s'afficher.
-		$strsql="SELECT * FROM T_WC_T2S_LOCATION WHERE ID_LOCATION = ".f_longtosql($lnglocationid)." AND COALESCE(DELETED,0) = 0";
-		$result=f_sqlselect($strsql);
-		if ($result) {
-			if ($rstemp=f_sqlresultfetcharray($result)) {
-				$intfound=true;
-				$strlocationname=isset($rstemp['LOCATION_NAME']) ? $rstemp['LOCATION_NAME'] : '';
-				$strlocationsource=isset($rstemp['LOCATION_SOURCE']) ? $rstemp['LOCATION_SOURCE'] : '';
-				$strlocationtype=isset($rstemp['LOCATION_TYPE']) ? $rstemp['LOCATION_TYPE'] : '';
-				$strlocationwikidataid=isset($rstemp['ID_WIKIDATA']) ? trim($rstemp['ID_WIKIDATA']) : '';
-				$strlocationposterpath=isset($rstemp['POSTER_PATH']) ? $rstemp['POSTER_PATH'] : '';
-				// L'image principale de l'article Wikipedia dans la langue de l'interface, puis
-				// l'anglaise, puis l'image Wikidata, comme la fiche oeuvre source.
-				$strlocationwikipediapath="";
-				if ($struilang!="en") {
-					$strlocationwikipediapath=trim((string)($rstemp['WIKIPEDIA_MAIN_IMAGE_URL_FR'] ?? ''));
-				}
-				if ($strlocationwikipediapath=="") {
-					$strlocationwikipediapath=trim((string)($rstemp['WIKIPEDIA_MAIN_IMAGE_URL'] ?? ''));
-				}
-				if ($strlocationwikipediapath=="") {
-					$strlocationwikipediapath=trim((string)($rstemp['WIKIPEDIA_IMAGE_PATH'] ?? ''));
-				}
-				$strlocationoverview=isset($rstemp['OVERVIEW']) ? $rstemp['OVERVIEW'] : '';
+		//The record comes in one call, asked in English with the French columns kept (the picture
+		//of the article follows the language of the page). Its lists are not read here: each of
+		//the six is asked on its own below, by role, at the page of the sheet. The API answers 404
+		//for a place that left the perimeter, whose identifier is kept so that it is never given again.
+		$strapipath="/locations/".$lnglocationid;
+		$arrapiquery=array("ui_language"=>"en","fr_columns"=>"keep","rows_per_page"=>1);
+		$rstemp=f_apiget($strapipath,$arrapiquery,$inthttpcode,$strapierror);
+		if (is_array($rstemp)) {
+			$intfound=true;
+			$strlocationname=isset($rstemp['LOCATION_NAME']) ? $rstemp['LOCATION_NAME'] : '';
+			$strlocationsource=isset($rstemp['LOCATION_SOURCE']) ? $rstemp['LOCATION_SOURCE'] : '';
+			$strlocationtype=isset($rstemp['LOCATION_TYPE']) ? $rstemp['LOCATION_TYPE'] : '';
+			$strlocationwikidataid=isset($rstemp['ID_WIKIDATA']) ? trim($rstemp['ID_WIKIDATA']) : '';
+			$strlocationposterpath=isset($rstemp['POSTER_PATH']) ? $rstemp['POSTER_PATH'] : '';
+			// L'image principale de l'article Wikipedia dans la langue de l'interface, puis
+			// l'anglaise, puis l'image Wikidata, comme la fiche oeuvre source.
+			$strlocationwikipediapath="";
+			if ($struilang!="en") {
+				$strlocationwikipediapath=trim((string)($rstemp['WIKIPEDIA_MAIN_IMAGE_URL_FR'] ?? ''));
 			}
-			f_sqlfreeresult($result);
+			if ($strlocationwikipediapath=="") {
+				$strlocationwikipediapath=trim((string)($rstemp['WIKIPEDIA_MAIN_IMAGE_URL'] ?? ''));
+			}
+			if ($strlocationwikipediapath=="") {
+				$strlocationwikipediapath=trim((string)($rstemp['WIKIPEDIA_IMAGE_PATH'] ?? ''));
+			}
+			$strlocationoverview=isset($rstemp['OVERVIEW']) ? $rstemp['OVERVIEW'] : '';
 		}
 
 		if ($intfound) {
@@ -153,19 +141,16 @@ if ($intdbavailable) {
 				echo "<p>".nl2br(f_htmlspecialchars($strlocationoverview))."</p>";
 			}
 			if ($strlocationwikidataid!="") {
-				// Meme lecture V2 que movement.php et technical.php :
-				// la classe se lit en V2, avec repli V1 dans f_getwikidatalabel.
-				$strwditeminstanceofid=f_wikidataiteminstanceof_v2($strlocationwikidataid);
-				$strwditeminstanceoflabel=f_getwikidatalabel($strwditeminstanceofid,$struilang,$arrwdsourcelabel);
+				//The class of the record and its statements, then its article: two calls, in the
+				//language of the page.
+				$arrwikidata=f_apiget("/wikidata/".$strlocationwikidataid,array("ui_language"=>$struilang));
 				echo f_moviesectionopen("wikidata","🧬",get_movie_string('lib_wikidata_section'));
 				$strpropertyurl="property.php?propertyid=P31";
-				echo "<p><strong><a href=\"".$strpropertyurl."\">".get_movie_string('lib_wikidata_type')."</a>:</strong> ".$strwditeminstanceoflabel."</p>";
-				$strwikidataeverything=f_wikidataallpropertiesv2($struilang,$strlocationwikidataid,", ");
-				echo $strwikidataeverything;
+				echo "<p><strong><a href=\"".$strpropertyurl."\">".get_movie_string('lib_wikidata_type')."</a>:</strong> ".f_apiwikidatatypelabel($arrwikidata)."</p>";
+				echo f_apiwikidatablock($arrwikidata,$struilang,", ");
 
 				echo f_moviesectionopen("wikipedia","📖",get_movie_string('lib_wikipedia_section'));
-				$strwikipediacontent=f_wikipediallsections($struilang,$strlocationwikidataid,$strsep=", ");
-				echo $strwikipediacontent;
+				echo f_apiwikipediablock(f_apiget("/wikipedia/".$strlocationwikidataid,array("ui_language"=>$struilang)),$struilang,f_apiwikipediastrings());
 			}
 
 			// Un lieu porte deux rattachements distincts, LOCATION_ROLE valant 'filming' (on y a
@@ -185,15 +170,8 @@ if ($intdbavailable) {
 			// (la France liste les films tournes a Paris), par T_WC_T2S_LOCATION_ANCESTOR ;
 			// scope=direct garde le lieu seul. Le lien de bascule ne s'affiche que si le lieu en
 			// contient d'autres : sur la Lune, les deux portees sont identiques.
-			$strlocationscope=(strtolower(trim((string)f_request2("scope")))=="direct" ? "direct" : "contained");
-			$intlocationhaschildren=false;
-			$resultchildren=f_sqlselect("SELECT 1 AS HAS_CHILD FROM T_WC_T2S_LOCATION_ANCESTOR WHERE ID_ANCESTOR = ".f_longtosql($lnglocationid)." AND DEPTH > 0 LIMIT 1");
-			if ($resultchildren) {
-				if (f_sqlresultfetcharray($resultchildren)) {
-					$intlocationhaschildren=true;
-				}
-				f_sqlfreeresult($resultchildren);
-			}
+			$strlocationscope=f_apirequestchoice("scope",array("direct"),"contained");
+			$intlocationhaschildren=!empty($rstemp['HAS_CONTAINED_PLACES']);
 			//The scope link applies to every list: it is printed at the top of the first list section
 			$strlocationscopehtml="";
 			if ($intlocationhaschildren) {
@@ -210,21 +188,16 @@ if ($intdbavailable) {
 			foreach (array_keys($arrlocationroles) as $strlocationrolekey) {
 				foreach (array('movie','serie','episode') as $strlocationkind) {
 					$strlocationlistkey=$strlocationrolekey."_".$strlocationkind;
-					$arrlocationpages[$strlocationlistkey]=max(1, f_stringtolong(f_request2($strlocationlistkey."_page")));
+					$arrlocationpages[$strlocationlistkey]=max(1, f_apirequestlong($strlocationlistkey."_page"));
 				}
 			}
 
 			foreach ($arrlocationroles as $strlocationrole => $arrlocationrolelabels) {
-				$lngmoviecount=0;
-				$strsqlmoviescount="SELECT COUNT(DISTINCT X.ID_MOVIE) AS COMPTE FROM (".f_locationlinksource("T_WC_T2S_MOVIE_LOCATION", "ID_MOVIE", $lnglocationid, $strlocationrole, $strlocationscope).") X JOIN T_WC_T2S_MOVIE M ON M.ID_MOVIE = X.ID_MOVIE WHERE COALESCE(M.DELETED,0) = 0";
-				$resultmoviescount=f_sqlselect($strsqlmoviescount);
-				if ($resultmoviescount) {
-					if ($rtempcnt=f_sqlresultfetcharray($resultmoviescount)) {
-						$lngmoviecount=f_stringtolong($rtempcnt['COMPTE']);
-					}
-					f_sqlfreeresult($resultmoviescount);
-				}
+				//One call per list: its role, the scope, the order of this sheet (most recent
+				//first; episodes by series), and its own page. The call also gives the total.
+				$arrlistquery=array("ui_language"=>"en","role"=>$strlocationrole,"scope"=>$strlocationscope,"sort"=>"date");
 				$strlistkey=$strlocationrole."_movie";
+				$arrmovierows=f_apicollectionpage($strapipath,$arrlistquery,"movies",$arrlocationpages[$strlistkey],$lnglocationrowsperpage,$lngmoviecount);
 				$arrmoviepageinfo=f_workpropertypaginationinfo($arrlocationpages[$strlistkey], $lnglocationrowsperpage, $lngmoviecount);
 				$arrlocationpages[$strlistkey]=$arrmoviepageinfo["page"];
 				//The section ids are the anchors of the pagination links
@@ -232,51 +205,22 @@ if ($intdbavailable) {
 				echo $strlocationscopehtml;
 				$strlocationscopehtml="";
 				echo "<table>";
-				$strsqlmovies="SELECT M.ID_MOVIE, M.MOVIE_TITLE, M.DAT_RELEASE, M.ID_IMDB, M.IMDB_RATING, M.IMDB_VOTES, M.POSTER_PATH, X.VIA_ID_LOCATION, VL.LOCATION_NAME AS VIA_LOCATION_NAME ";
-				$strsqlmovies.="FROM (".f_locationlinksource("T_WC_T2S_MOVIE_LOCATION", "ID_MOVIE", $lnglocationid, $strlocationrole, $strlocationscope).") X ";
-				$strsqlmovies.="JOIN T_WC_T2S_MOVIE M ON M.ID_MOVIE = X.ID_MOVIE ";
-				$strsqlmovies.="JOIN T_WC_T2S_LOCATION VL ON VL.ID_LOCATION = X.VIA_ID_LOCATION ";
-				$strsqlmovies.="WHERE X.RN = 1 AND COALESCE(M.DELETED,0) = 0 ";
-				// DISPLAY_ORDER n'a de sens qu'entre les liens d'un meme lieu : en portee contenue, la date seule.
-				$strsqlmovies.=($strlocationscope=="direct" ? "ORDER BY X.DISPLAY_ORDER, M.DAT_RELEASE DESC, M.ID_MOVIE " : "ORDER BY M.DAT_RELEASE DESC, M.ID_MOVIE ");
-				$strsqlmovies.="LIMIT ".(int)$arrmoviepageinfo["rows_per_page"]." OFFSET ".(int)$arrmoviepageinfo["offset"];
-				$resultmovies=f_sqlselect($strsqlmovies);
-				if ($resultmovies) {
-					while ($rstempmovie=f_sqlresultfetcharray($resultmovies)) {
-						f_movielistdisplay($rstempmovie['ID_MOVIE'],$rstempmovie['MOVIE_TITLE'],$rstempmovie['MOVIE_TITLE'],"", $rstempmovie['DAT_RELEASE'],$rstempmovie['ID_IMDB'],$rstempmovie['IMDB_RATING'],f_locationviahtml($lnglocationid, $rstempmovie['VIA_ID_LOCATION'], $rstempmovie['VIA_LOCATION_NAME']), $rstempmovie['POSTER_PATH'],"",3,0,"float",$rstempmovie['IMDB_VOTES']);
-					}
-					f_sqlfreeresult($resultmovies);
+				foreach ($arrmovierows as $rstempmovie) {
+					$strmovietitle=(string)($rstempmovie['MOVIE_TITLE'] ?? '');
+					f_movielistdisplay($rstempmovie['ID_MOVIE'] ?? 0,$strmovietitle,$strmovietitle,"",(string)($rstempmovie['DAT_RELEASE'] ?? ''),(string)($rstempmovie['ID_IMDB'] ?? ''),$rstempmovie['IMDB_RATING'] ?? '',f_locationviahtml($lnglocationid, $rstempmovie['VIA_ID_LOCATION'] ?? 0, $rstempmovie['VIA_LOCATION_NAME'] ?? ''),(string)($rstempmovie['POSTER_PATH'] ?? ''),"",3,0,"float",$rstempmovie['IMDB_VOTES'] ?? 0);
 				}
 				echo "</table>";
 				echo f_locationpaginationhtml($lnglocationid, $strlistkey, $arrmoviepageinfo, $arrlocationpages, $strlocationscope);
 
-				$lngseriecount=0;
-				$strsqlseriescount="SELECT COUNT(DISTINCT X.ID_SERIE) AS COMPTE FROM (".f_locationlinksource("T_WC_T2S_SERIE_LOCATION", "ID_SERIE", $lnglocationid, $strlocationrole, $strlocationscope).") X JOIN T_WC_T2S_SERIE S ON S.ID_SERIE = X.ID_SERIE WHERE COALESCE(S.DELETED,0) = 0";
-				$resultseriescount=f_sqlselect($strsqlseriescount);
-				if ($resultseriescount) {
-					if ($rtempcnt=f_sqlresultfetcharray($resultseriescount)) {
-						$lngseriecount=f_stringtolong($rtempcnt['COMPTE']);
-					}
-					f_sqlfreeresult($resultseriescount);
-				}
 				$strlistkey=$strlocationrole."_serie";
+				$arrserierows=f_apicollectionpage($strapipath,$arrlistquery,"series",$arrlocationpages[$strlistkey],$lnglocationrowsperpage,$lngseriecount);
 				$arrseriepageinfo=f_workpropertypaginationinfo($arrlocationpages[$strlistkey], $lnglocationrowsperpage, $lngseriecount);
 				$arrlocationpages[$strlistkey]=$arrseriepageinfo["page"];
 				echo f_moviesectionopen("location-".$strlocationrole."-serie",($strlocationrole=="filming" ? "📹" : "📺"),get_movie_string($arrlocationrolelabels['series']).": ".$lngseriecount,1);
 				echo "<table>";
-				$strsqlseries="SELECT S.ID_SERIE, S.SERIE_TITLE, S.DAT_FIRST_AIR, S.DAT_LAST_AIR, S.ID_IMDB, S.IMDB_RATING, S.IMDB_VOTES, S.POSTER_PATH, X.VIA_ID_LOCATION, VL.LOCATION_NAME AS VIA_LOCATION_NAME ";
-				$strsqlseries.="FROM (".f_locationlinksource("T_WC_T2S_SERIE_LOCATION", "ID_SERIE", $lnglocationid, $strlocationrole, $strlocationscope).") X ";
-				$strsqlseries.="JOIN T_WC_T2S_SERIE S ON S.ID_SERIE = X.ID_SERIE ";
-				$strsqlseries.="JOIN T_WC_T2S_LOCATION VL ON VL.ID_LOCATION = X.VIA_ID_LOCATION ";
-				$strsqlseries.="WHERE X.RN = 1 AND COALESCE(S.DELETED,0) = 0 ";
-				$strsqlseries.=($strlocationscope=="direct" ? "ORDER BY X.DISPLAY_ORDER, S.DAT_FIRST_AIR DESC, S.ID_SERIE " : "ORDER BY S.DAT_FIRST_AIR DESC, S.ID_SERIE ");
-				$strsqlseries.="LIMIT ".(int)$arrseriepageinfo["rows_per_page"]." OFFSET ".(int)$arrseriepageinfo["offset"];
-				$resultseries=f_sqlselect($strsqlseries);
-				if ($resultseries) {
-					while ($rstempserierow=f_sqlresultfetcharray($resultseries)) {
-						f_serielistdisplay($rstempserierow['ID_SERIE'],$rstempserierow['SERIE_TITLE'],$rstempserierow['SERIE_TITLE'],"", $rstempserierow['DAT_FIRST_AIR'],$rstempserierow['DAT_LAST_AIR'],$rstempserierow['ID_IMDB'],$rstempserierow['IMDB_RATING'],f_locationviahtml($lnglocationid, $rstempserierow['VIA_ID_LOCATION'], $rstempserierow['VIA_LOCATION_NAME']), $rstempserierow['POSTER_PATH'],"",3,0,"float",$rstempserierow['IMDB_VOTES']);
-					}
-					f_sqlfreeresult($resultseries);
+				foreach ($arrserierows as $rstempserierow) {
+					$strserietitle=(string)($rstempserierow['SERIE_TITLE'] ?? '');
+					f_serielistdisplay($rstempserierow['ID_SERIE'] ?? 0,$strserietitle,$strserietitle,"",(string)($rstempserierow['DAT_FIRST_AIR'] ?? ''),(string)($rstempserierow['DAT_LAST_AIR'] ?? ''),(string)($rstempserierow['ID_IMDB'] ?? ''),$rstempserierow['IMDB_RATING'] ?? '',f_locationviahtml($lnglocationid, $rstempserierow['VIA_ID_LOCATION'] ?? 0, $rstempserierow['VIA_LOCATION_NAME'] ?? ''),(string)($rstempserierow['POSTER_PATH'] ?? ''),"",3,0,"float",$rstempserierow['IMDB_VOTES'] ?? 0);
 				}
 				echo "</table>";
 				echo f_locationpaginationhtml($lnglocationid, $strlistkey, $arrseriepageinfo, $arrlocationpages, $strlocationscope);
@@ -286,38 +230,21 @@ if ($intdbavailable) {
 				// bloc, leur fiche restait vide. Section affichee seulement quand elle a des lignes,
 				// parce que 761 lieux sur 12 978 en ont : un titre a zero sur tous les autres ne dirait
 				// rien. Chaque ligne porte la serie, la saison et le numero, avec le lien vers l'episode.
-				$lngepisodecount=0;
-				$strsqlepisodescount="SELECT COUNT(DISTINCT X.ID_EPISODE) AS COMPTE FROM (".f_locationlinksource("T_WC_T2S_EPISODE_LOCATION", "ID_EPISODE", $lnglocationid, $strlocationrole, $strlocationscope).") X JOIN T_WC_T2S_EPISODE E ON E.ID_EPISODE = X.ID_EPISODE LEFT JOIN T_WC_T2S_SERIE S ON S.ID_SERIE = E.ID_SERIE WHERE COALESCE(E.DELETED,0) = 0 AND COALESCE(S.DELETED,0) = 0";
-				$resultepisodescount=f_sqlselect($strsqlepisodescount);
-				if ($resultepisodescount) {
-					if ($rtempcnt=f_sqlresultfetcharray($resultepisodescount)) {
-						$lngepisodecount=f_stringtolong($rtempcnt['COMPTE']);
-					}
-					f_sqlfreeresult($resultepisodescount);
-				}
+				$strlistkey=$strlocationrole."_episode";
+				$arrepisoderows=f_apicollectionpage($strapipath,$arrlistquery,"episodes",$arrlocationpages[$strlistkey],$lnglocationrowsperpage,$lngepisodecount);
 				if ($lngepisodecount>0) {
-					$strlistkey=$strlocationrole."_episode";
 					$arrepisodepageinfo=f_workpropertypaginationinfo($arrlocationpages[$strlistkey], $lnglocationrowsperpage, $lngepisodecount);
 					$arrlocationpages[$strlistkey]=$arrepisodepageinfo["page"];
 					echo f_moviesectionopen("location-".$strlocationrole."-episode",($strlocationrole=="filming" ? "🎞️" : "📼"),get_movie_string($arrlocationrolelabels['episodes']).": ".$lngepisodecount,1);
-					$strsqlepisodes="SELECT E.ID_SERIE, E.SEASON_NUMBER, E.EPISODE_NUMBER, E.EPISODE_TITLE, E.AIR_YEAR, S.SERIE_TITLE, X.VIA_ID_LOCATION, VL.LOCATION_NAME AS VIA_LOCATION_NAME ";
-					$strsqlepisodes.="FROM (".f_locationlinksource("T_WC_T2S_EPISODE_LOCATION", "ID_EPISODE", $lnglocationid, $strlocationrole, $strlocationscope).") X ";
-					$strsqlepisodes.="JOIN T_WC_T2S_EPISODE E ON E.ID_EPISODE = X.ID_EPISODE ";
-					$strsqlepisodes.="LEFT JOIN T_WC_T2S_SERIE S ON S.ID_SERIE = E.ID_SERIE ";
-					$strsqlepisodes.="JOIN T_WC_T2S_LOCATION VL ON VL.ID_LOCATION = X.VIA_ID_LOCATION ";
-					$strsqlepisodes.="WHERE X.RN = 1 AND COALESCE(E.DELETED,0) = 0 AND COALESCE(S.DELETED,0) = 0 ";
-					$strsqlepisodes.="ORDER BY S.SERIE_TITLE, E.ID_SERIE, E.SEASON_NUMBER, E.EPISODE_NUMBER, E.ID_EPISODE ";
-					$strsqlepisodes.="LIMIT ".(int)$arrepisodepageinfo["rows_per_page"]." OFFSET ".(int)$arrepisodepageinfo["offset"];
-					$resultepisodes=f_sqlselect($strsqlepisodes);
-					if ($resultepisodes) {
+					{
 						echo "<ul>";
-						while ($rstempepisode=f_sqlresultfetcharray($resultepisodes)) {
-							$lngepserieid=f_stringtolong($rstempepisode['ID_SERIE']);
-							$lngepseasonnumber=f_stringtolong($rstempepisode['SEASON_NUMBER']);
-							$lngepepisodenumber=f_stringtolong($rstempepisode['EPISODE_NUMBER']);
-							$strepserietitle=trim((string)$rstempepisode['SERIE_TITLE']);
-							$strepepisodetitle=trim((string)$rstempepisode['EPISODE_TITLE']);
-							$lngepairyear=f_stringtolong($rstempepisode['AIR_YEAR']);
+						foreach ($arrepisoderows as $rstempepisode) {
+							$lngepserieid=(int)($rstempepisode['ID_SERIE'] ?? 0);
+							$lngepseasonnumber=(int)($rstempepisode['SEASON_NUMBER'] ?? 0);
+							$lngepepisodenumber=(int)($rstempepisode['EPISODE_NUMBER'] ?? 0);
+							$strepserietitle=trim((string)($rstempepisode['SERIE_TITLE'] ?? ''));
+							$strepepisodetitle=trim((string)($rstempepisode['EPISODE_TITLE'] ?? ''));
+							$lngepairyear=(int)($rstempepisode['AIR_YEAR'] ?? 0);
 							$strepisodecode=sprintf("S%02dE%02d",$lngepseasonnumber,$lngepepisodenumber);
 							echo "<li>";
 							if ($strepserietitle!="") {
@@ -327,14 +254,13 @@ if ($intdbavailable) {
 							if ($lngepairyear>0) {
 								echo " (".$lngepairyear.")";
 							}
-							$strepvia=f_locationviahtml($lnglocationid, $rstempepisode['VIA_ID_LOCATION'], $rstempepisode['VIA_LOCATION_NAME']);
+							$strepvia=f_locationviahtml($lnglocationid, $rstempepisode['VIA_ID_LOCATION'] ?? 0, $rstempepisode['VIA_LOCATION_NAME'] ?? '');
 							if ($strepvia!="") {
 								echo " ".$strepvia;
 							}
 							echo "</li>";
 						}
 						echo "</ul>";
-						f_sqlfreeresult($resultepisodes);
 					}
 					echo f_locationpaginationhtml($lnglocationid, $strlistkey, $arrepisodepageinfo, $arrlocationpages, $strlocationscope);
 				}
@@ -348,6 +274,11 @@ if ($intdbavailable) {
 			echo f_movieanchorbar();
 			echo $strfichebody;
 			f_footerdisplay();
+		} elseif ($inthttpcode!=404) {
+			//The API did not answer, or not with a record: say so, not "not found".
+			$strmessage=get_movie_string('lib_api_not_available');
+			f_headerdisplay($strmessage);
+			echo "<h1>".$strmessage."</h1>";
 		} else {
 			f_headerdisplay("Location Not Found");
 			echo "<h1>Location not found.</h1>";
@@ -356,9 +287,5 @@ if ($intdbavailable) {
 		f_headerdisplay("Invalid ID");
 		echo "<h1>Invalid location ID.</h1>";
 	}
-} else {
-	$strmessage=get_movie_string('lib_db_not_available');
-	f_headerdisplay($strmessage);
-	echo "<h1>".$strmessage."</h1>";
 }
 ?>

@@ -2,92 +2,24 @@
 ini_set('memory_limit', -1);
 ini_set('max_execution_time', -1);
 
+//This page reads all its data from the API: no database connection is opened for it.
+$intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 include_once(__DIR__."/movie-sections.inc.php");
 include_once(__DIR__."/work-properties-format.inc.php");
 
-if (!function_exists('f_grouptableexists')) {
-	function f_grouptableexists($strtablename) {
-		//Purpose: Tells whether a table is deployed, so that the sheet survives a partial deployment
-		//         (front pulled before the DDL of these tables reached the database)
-		//Returns: true when the table exists in the current schema
-		$strsql="SELECT COUNT(*) FROM information_schema.TABLES ";
-		$strsql.="WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ".f_stringtosql($strtablename);
-		return f_stringtolong(f_fieldfromquery($strsql))>0;
-	}
-}
-
-if (!function_exists('f_groupworkprocessstate')) {
-	function f_groupworkprocessstate($strtablemovie, $strtableserie, $intmovieavailable, $intserieavailable) {
-		//Purpose: Reads the state of process 74 (T2S_GROUP_WORK) from its server variables. Its
-		//         EntityTelemetry may publish under "groupwork" or "group_work", so both are read.
-		//         A table that holds rows for some group proves a past run even without telemetry.
-		//Returns: array("start" => last start datetime, "end" => last end datetime, "anyrows" => bool)
-		global $strsqlns;
-		$arrstate=array("start"=>"", "end"=>"", "anyrows"=>false);
-		$arrvarnames=array();
-		foreach (array("groupwork", "group_work") as $strentity) {
-			$arrvarnames[]=f_stringtosql("strtmdbmoviepreprocess".$strentity."startdatetime");
-			$arrvarnames[]=f_stringtosql("strtmdbmoviepreprocess".$strentity."enddatetime");
+if (!function_exists('f_groupworkmembershtml')) {
+	function f_groupworkmembershtml($arrmembers) {
+		//Purpose: Names of the members of the group credited on a work, each linked to its sheet,
+		//         so the sheet shows who is behind MEMBER_COUNT
+		//Params:  $arrmembers: the members of the row, as the API lists them (ID_PERSON, PERSON_NAME)
+		//Returns: HTML of the linked names, comma separated
+		$arrlinks=array();
+		foreach ((is_array($arrmembers) ? $arrmembers : array()) as $arrmember) {
+			$arrlinks[]="<a href=\"person.php?personid=".(int)($arrmember['ID_PERSON'] ?? 0)."\">".f_htmlspecialchars((string)($arrmember['PERSON_NAME'] ?? ''))."</a>";
 		}
-		$strsql="SELECT VAR_NAME, VAR_VALUE FROM ".$strsqlns."SERVER_VARIABLE ";
-		$strsql.="WHERE VAR_NAME IN (".implode(",", $arrvarnames).") AND COALESCE(DELETED,0) = 0";
-		$result=f_sqlselect($strsql);
-		if ($result) {
-			while ($rstemp=f_sqlresultfetcharray($result)) {
-				$strvalue=trim((string)($rstemp['VAR_VALUE'] ?? ''));
-				$strkey=(substr((string)$rstemp['VAR_NAME'], -strlen("startdatetime"))==="startdatetime") ? "start" : "end";
-				if ($strvalue>$arrstate[$strkey]) {
-					$arrstate[$strkey]=$strvalue;
-				}
-			}
-			f_sqlfreeresult($result);
-		}
-		foreach (array(array($strtablemovie, $intmovieavailable), array($strtableserie, $intserieavailable)) as $arrtable) {
-			if ($arrtable[1] && !$arrstate["anyrows"]) {
-				$arrstate["anyrows"]=(f_fieldfromquery("SELECT 1 FROM ".$arrtable[0]." LIMIT 1")!="");
-			}
-		}
-		return $arrstate;
-	}
-}
-
-if (!function_exists('f_groupworkcreditedmembers')) {
-	function f_groupworkcreditedmembers($lnggroupid, $strworktype, $arrworkids) {
-		//Purpose: Names of the members of the group credited on each work of the current page, read
-		//         from the person credits rather than from process 74, so the sheet shows who is
-		//         behind MEMBER_COUNT. One query per list, restricted to the page's works.
-		//Returns: array(ID_MOVIE or ID_SERIE => HTML of the linked names, comma separated)
-		global $strsqlns;
-		$arrmembers=array();
-		if (count($arrworkids)===0) {
-			return $arrmembers;
-		}
-		$strcol=($strworktype==="serie" ? "ID_SERIE" : "ID_MOVIE");
-		$strcredittable=($strworktype==="serie" ? "T_WC_T2S_PERSON_SERIE" : "T_WC_T2S_PERSON_MOVIE");
-		$arrids=array();
-		foreach ($arrworkids as $lngworkid) {
-			$arrids[]=f_longtosql($lngworkid);
-		}
-		$strsql="SELECT PC.".$strcol." AS ID_WORK, P.ID_PERSON, P.NAME AS PERSON_NAME, MIN(PG.DISPLAY_ORDER) AS MIN_DISPLAY_ORDER ";
-		$strsql.="FROM T_WC_T2S_PERSON_GROUP PG ";
-		$strsql.="JOIN ".$strcredittable." PC ON PC.ID_PERSON = PG.ID_PERSON AND COALESCE(PC.DELETED,0) = 0 ";
-		$strsql.="JOIN ".$strsqlns."TMDB_PERSON P ON P.ID_PERSON = PG.ID_PERSON ";
-		$strsql.="WHERE PG.ID_GROUP = ".f_longtosql($lnggroupid)." AND COALESCE(PG.DELETED,0) = 0 ";
-		$strsql.="AND PC.".$strcol." IN (".implode(",", $arrids).") ";
-		$strsql.="GROUP BY PC.".$strcol.", P.ID_PERSON, P.NAME ";
-		$strsql.="ORDER BY PC.".$strcol.", MIN_DISPLAY_ORDER, P.NAME";
-		$result=f_sqlselect($strsql);
-		if ($result) {
-			while ($rstemp=f_sqlresultfetcharray($result)) {
-				$lngworkid=f_stringtolong($rstemp['ID_WORK']);
-				$strlink="<a href=\"person.php?personid=".f_stringtolong($rstemp['ID_PERSON'])."\">".f_htmlspecialchars((string)$rstemp['PERSON_NAME'])."</a>";
-				$arrmembers[$lngworkid]=(isset($arrmembers[$lngworkid]) ? $arrmembers[$lngworkid].", " : "").$strlink;
-			}
-			f_sqlfreeresult($result);
-		}
-		return $arrmembers;
+		return implode(", ", $arrlinks);
 	}
 }
 
@@ -142,27 +74,30 @@ if (!function_exists('f_groupworkpaginationhtml')) {
 	}
 }
 
-if ($intdbavailable) {
-	$lnggroupid=f_stringtolong(f_request2("groupid"));
+{
+	$lnggroupid=f_apirequestlong("groupid");
+	$inthttpcode=404;
 	$intfound=false;
 
 	if ($lnggroupid>0) {
-		$strsql="SELECT * FROM T_WC_T2S_GROUP WHERE ID_GROUP = ".f_longtosql($lnggroupid);
-		$result=f_sqlselect($strsql);
-		if ($result) {
-			if ($rstemp=f_sqlresultfetcharray($result)) {
-				$intfound=true;
-				$strgroupname=isset($rstemp['GROUP_NAME']) ? $rstemp['GROUP_NAME'] : '';
-				$strgroupsource=isset($rstemp['GROUP_SOURCE']) ? $rstemp['GROUP_SOURCE'] : '';
-				$strgrouptype=isset($rstemp['GROUP_TYPE']) ? $rstemp['GROUP_TYPE'] : '';
-				$strgroupwikidataid=isset($rstemp['ID_WIKIDATA']) ? trim($rstemp['ID_WIKIDATA']) : '';
-				$strgroupprofilepath=isset($rstemp['PROFILE_PATH']) ? $rstemp['PROFILE_PATH'] : '';
-				$strgroupwikipediapath=isset($rstemp['WIKIPEDIA_IMAGE_PATH']) ? $rstemp['WIKIPEDIA_IMAGE_PATH'] : '';
-				$strgroupoverview=isset($rstemp['OVERVIEW']) ? $rstemp['OVERVIEW'] : '';
-				$lnggrouppersoncount=f_stringtolong($rstemp['PERSON_COUNT'] ?? 0);
-				$strgroupdatcreat=trim((string)($rstemp['DAT_CREAT'] ?? ''));
-			}
-			f_sqlfreeresult($result);
+		//The record and its three lists come in one call, asked in English with the French columns
+		//kept: the name and the persons are the stored ones, the title of a work follows the
+		//language of the page. The lists come whole (a group has far fewer works than one page of
+		//the API holds), and the works are cut into the pages of this sheet here.
+		$strapipath="/groups/".$lnggroupid;
+		$arrapiquery=array("ui_language"=>"en","fr_columns"=>"keep","rows_per_page"=>T2S_API_ROWS_PER_PAGE);
+		$rstemp=f_apiget($strapipath,$arrapiquery,$inthttpcode,$strapierror);
+		if (is_array($rstemp)) {
+			$intfound=true;
+			$strgroupname=isset($rstemp['GROUP_NAME']) ? $rstemp['GROUP_NAME'] : '';
+			$strgroupsource=isset($rstemp['GROUP_SOURCE']) ? $rstemp['GROUP_SOURCE'] : '';
+			$strgrouptype=isset($rstemp['GROUP_TYPE']) ? $rstemp['GROUP_TYPE'] : '';
+			$strgroupwikidataid=isset($rstemp['ID_WIKIDATA']) ? trim($rstemp['ID_WIKIDATA']) : '';
+			$strgroupprofilepath=isset($rstemp['PROFILE_PATH']) ? $rstemp['PROFILE_PATH'] : '';
+			$strgroupwikipediapath=isset($rstemp['WIKIPEDIA_IMAGE_PATH']) ? $rstemp['WIKIPEDIA_IMAGE_PATH'] : '';
+			$strgroupoverview=isset($rstemp['OVERVIEW']) ? $rstemp['OVERVIEW'] : '';
+			$lnggrouppersoncount=f_stringtolong($rstemp['PERSON_COUNT'] ?? 0);
+			$strgroupdatcreat=trim((string)($rstemp['DAT_CREAT'] ?? ''));
 		}
 
 		if ($intfound) {
@@ -194,48 +129,23 @@ if ($intdbavailable) {
 				echo "<p>".nl2br(f_htmlspecialchars($strgroupoverview))."</p>";
 			}
 			if ($strgroupwikidataid!="") {
-				// Vingt lignes de lecture V1 et un repli de langue
-				// remplaces par un appel. ALIASES etait de la donnee morte, elle disparait.
-				$strwditeminstanceofid=f_wikidataiteminstanceof_v2($strgroupwikidataid);
-				// Le libelle de la classe se lit en V2, repli V1.
-				// f_getwikidatalabel fait le meme repli de langue que les deux requetes
-				// qu'elle remplace, mais dans V2 d'abord et V1 seulement en dernier ressort.
-				$strwditeminstanceoflabel=f_getwikidatalabel($strwditeminstanceofid,$struilang,$arrwdsourcelabel);
+				//The class of the record and its statements, then its article: two calls, in the
+				//language of the page.
+				$arrwikidata=f_apiget("/wikidata/".$strgroupwikidataid,array("ui_language"=>$struilang));
 				echo f_moviesectionopen("wikidata","🧬",get_movie_string('lib_wikidata_section'));
 				$strpropertyurl="property.php?propertyid=P31";
-				echo "<p><strong><a href=\"".$strpropertyurl."\">".get_movie_string('lib_wikidata_type')."</a>:</strong> ".$strwditeminstanceoflabel."</p>";
-				$strwikidataeverything=f_wikidataallpropertiesv2($struilang,$strgroupwikidataid,", ");
-				echo $strwikidataeverything;
+				echo "<p><strong><a href=\"".$strpropertyurl."\">".get_movie_string('lib_wikidata_type')."</a>:</strong> ".f_apiwikidatatypelabel($arrwikidata)."</p>";
+				echo f_apiwikidatablock($arrwikidata,$struilang,", ");
 
 				echo f_moviesectionopen("wikipedia","📖",get_movie_string('lib_wikipedia_section'));
-				$strwikipediacontent=f_wikipediallsections($struilang,$strgroupwikidataid,$strsep=", ");
-				echo $strwikipediacontent;
+				echo f_apiwikipediablock(f_apiget("/wikipedia/".$strgroupwikidataid,array("ui_language"=>$struilang)),$struilang,f_apiwikipediastrings());
 			}
 
-			// Persons section with count, following list template style
-			$lngpersoncount = 0;
-			$strsqlpersonscount = "SELECT COUNT(DISTINCT J.ID_PERSON) AS COMPTE FROM T_WC_T2S_PERSON_GROUP J WHERE J.ID_GROUP = ".f_longtosql($lnggroupid);
-			$resultpersonscount = f_sqlselect($strsqlpersonscount);
-			if ($resultpersonscount) {
-				if ($rtempcnt = f_sqlresultfetcharray($resultpersonscount)) {
-					$lngpersoncount = f_stringtolong($rtempcnt['COMPTE']);
-				}
-				f_sqlfreeresult($resultpersonscount);
-			}
-			echo f_moviesectionopen("persons","👥",get_movie_string('lib_persons_section').": ".$lngpersoncount." ".get_movie_string('lib_person_item'),1);
+			$lngpersoncount=f_apicollectiontotal($rstemp,"persons");
+			echo f_moviesectionopen("persons","👥",get_movie_string('lib_persons_section').": ".f_apicollectiontotal($rstemp,"persons")." ".get_movie_string('lib_person_item'),1);
 			echo "<table>";
-			// Select unique persons for the group with stable ordering by minimal display_order
-			$strsqlpersons = "SELECT P.ID_PERSON, P.NAME AS PERSON_NAME, P.BIOGRAPHY, P.BIRTHDAY, P.DEATHDAY, P.ID_IMDB, P.PROFILE_PATH, JP.MIN_DISPLAY_ORDER ";
-			$strsqlpersons .= "FROM ".$strsqlns."TMDB_PERSON P ";
-			$strsqlpersons .= "JOIN (SELECT ID_PERSON, MIN(DISPLAY_ORDER) AS MIN_DISPLAY_ORDER FROM T_WC_T2S_PERSON_GROUP WHERE ID_GROUP = ".f_longtosql($lnggroupid)." GROUP BY ID_PERSON) JP ";
-			$strsqlpersons .= "ON P.ID_PERSON = JP.ID_PERSON ";
-			$strsqlpersons .= "ORDER BY JP.MIN_DISPLAY_ORDER, P.NAME";
-			$resultpersons=f_sqlselect($strsqlpersons);
-			if ($resultpersons) {
-				while ($rtempperson=f_sqlresultfetcharray($resultpersons)) {
-					f_personlistdisplay($rtempperson['ID_PERSON'],$rtempperson['PERSON_NAME'],$rtempperson['BIOGRAPHY'],$rtempperson['BIRTHDAY'],$rtempperson['DEATHDAY'],$rtempperson['ID_IMDB'],$rtempperson['PROFILE_PATH'],3);
-				}
-				f_sqlfreeresult($resultpersons);
+			foreach (f_apicollectionall($strapipath,$arrapiquery,"persons",$rstemp) as $rstempperson) {
+				f_personlistdisplay($rstempperson['ID_PERSON'] ?? 0,(string)($rstempperson['PERSON_NAME'] ?? ''),(string)($rstempperson['BIOGRAPHY'] ?? ''),(string)($rstempperson['BIRTHDAY'] ?? ''),(string)($rstempperson['DEATHDAY'] ?? ''),(string)($rstempperson['ID_IMDB'] ?? ''),(string)($rstempperson['PROFILE_PATH'] ?? ''),3);
 			}
 			echo "</table>";
 
@@ -247,10 +157,11 @@ if ($intdbavailable) {
 			if ($lnggrouppersoncount<=0) {
 				$lnggrouppersoncount=$lngpersoncount;
 			}
-			$strgroupworkmovietable="T_WC_T2S_GROUP_MOVIE";
-			$strgroupworkserietable="T_WC_T2S_GROUP_SERIE";
-			$intgroupworkmovieavailable=f_grouptableexists($strgroupworkmovietable);
-			$intgroupworkserieavailable=f_grouptableexists($strgroupworkserietable);
+			//State of the computation of the works, as the API reports it: whether each table is
+			//deployed, the last start and end of the process, and whether any group has a work.
+			$arrgroupworksprocess=(isset($rstemp['works_process']) && is_array($rstemp['works_process'])) ? $rstemp['works_process'] : array();
+			$intgroupworkmovieavailable=!empty($arrgroupworksprocess['movies_available']);
+			$intgroupworkserieavailable=!empty($arrgroupworksprocess['series_available']);
 			if (!$intgroupworkmovieavailable && !$intgroupworkserieavailable) {
 				//Hook entity.notice: service messages of the plugins, in a works section of their own
 				$strgroupworknotice=f_pluginhtml("entity.notice",array("type"=>"group","id"=>$lnggroupid,"notice"=>"works-unavailable"));
@@ -260,32 +171,20 @@ if ($intdbavailable) {
 				}
 			} else {
 				$lnggroupworkrowsperpage=50;
-				$lngmoviepage=max(1, f_stringtolong(f_request2("movie_page")));
-				$lngseriepage=max(1, f_stringtolong(f_request2("serie_page")));
+				$lngmoviepage=max(1, f_apirequestlong("movie_page"));
+				$lngseriepage=max(1, f_apirequestlong("serie_page"));
 
-				$lngmoviecount=0;
-				if ($intgroupworkmovieavailable) {
-					$strsqlcount="SELECT COUNT(DISTINCT J.ID_MOVIE) AS COMPTE FROM ".$strgroupworkmovietable." J ";
-					$strsqlcount.="JOIN T_WC_T2S_MOVIE M ON M.ID_MOVIE = J.ID_MOVIE ";
-					$strsqlcount.="WHERE J.ID_GROUP = ".f_longtosql($lnggroupid)." AND COALESCE(J.DELETED,0) = 0";
-					$lngmoviecount=f_stringtolong(f_fieldfromquery($strsqlcount));
-				}
+				$lngmoviecount=($intgroupworkmovieavailable ? f_apicollectiontotal($rstemp,"movies") : 0);
 				$arrmoviepageinfo=f_workpropertypaginationinfo($lngmoviepage, $lnggroupworkrowsperpage, $lngmoviecount);
 				$lngmoviepage=$arrmoviepageinfo["page"];
 
-				$lngseriecount=0;
-				if ($intgroupworkserieavailable) {
-					$strsqlcount="SELECT COUNT(DISTINCT J.ID_SERIE) AS COMPTE FROM ".$strgroupworkserietable." J ";
-					$strsqlcount.="JOIN T_WC_T2S_SERIE S ON S.ID_SERIE = J.ID_SERIE ";
-					$strsqlcount.="WHERE J.ID_GROUP = ".f_longtosql($lnggroupid)." AND COALESCE(J.DELETED,0) = 0";
-					$lngseriecount=f_stringtolong(f_fieldfromquery($strsqlcount));
-				}
+				$lngseriecount=($intgroupworkserieavailable ? f_apicollectiontotal($rstemp,"series") : 0);
 				$arrseriepageinfo=f_workpropertypaginationinfo($lngseriepage, $lnggroupworkrowsperpage, $lngseriecount);
 				$lngseriepage=$arrseriepageinfo["page"];
 
 				// Etat du calcul : "jamais calcule" (aucune trace du process 74, ou groupe cree apres
 				// sa derniere fin), "en cours" (debut sans fin), "calcule, aucune oeuvre".
-				$arrgroupworkstate=f_groupworkprocessstate($strgroupworkmovietable, $strgroupworkserietable, $intgroupworkmovieavailable, $intgroupworkserieavailable);
+				$arrgroupworkstate=array("start"=>trim((string)($arrgroupworksprocess['started_at'] ?? '')), "end"=>trim((string)($arrgroupworksprocess['ended_at'] ?? '')), "anyrows"=>!empty($arrgroupworksprocess['any_rows']));
 				$strgroupworkend=$arrgroupworkstate["end"];
 				//Hook entity.notice: service messages of the plugins, printed at the top of the first works section
 				$strgroupworknotice=f_pluginhtml("entity.notice",array("type"=>"group","id"=>$lnggroupid,"notice"=>"works-computed","date"=>$strgroupworkend));
@@ -317,41 +216,36 @@ if ($intdbavailable) {
 						if ($lngworkcount==0) {
 							continue;
 						}
-						if ($intismovie) {
-							$strsqlworks="SELECT M.ID_MOVIE AS ID_WORK, M.MOVIE_TITLE AS WORK_TITLE, M.MOVIE_TITLE_FR AS WORK_TITLE_FR, M.DAT_RELEASE AS DAT_START, '' AS DAT_END, ";
-							$strsqlworks.="M.ID_IMDB, M.IMDB_RATING, M.IMDB_VOTES, M.POSTER_PATH, J.MEMBER_COUNT, J.IS_GROUP_CREDITED ";
-							$strsqlworks.="FROM ".$strgroupworkmovietable." J JOIN T_WC_T2S_MOVIE M ON M.ID_MOVIE = J.ID_MOVIE ";
-							$strsqlworks.="WHERE J.ID_GROUP = ".f_longtosql($lnggroupid)." AND COALESCE(J.DELETED,0) = 0 ";
-							$strsqlworks.="ORDER BY J.DISPLAY_ORDER, J.MEMBER_COUNT DESC, M.DAT_RELEASE, M.ID_MOVIE ";
-						} else {
-							$strsqlworks="SELECT S.ID_SERIE AS ID_WORK, S.SERIE_TITLE AS WORK_TITLE, S.SERIE_TITLE_FR AS WORK_TITLE_FR, S.DAT_FIRST_AIR AS DAT_START, S.DAT_LAST_AIR AS DAT_END, ";
-							$strsqlworks.="S.ID_IMDB, S.IMDB_RATING, S.IMDB_VOTES, S.POSTER_PATH, J.MEMBER_COUNT, J.IS_GROUP_CREDITED ";
-							$strsqlworks.="FROM ".$strgroupworkserietable." J JOIN T_WC_T2S_SERIE S ON S.ID_SERIE = J.ID_SERIE ";
-							$strsqlworks.="WHERE J.ID_GROUP = ".f_longtosql($lnggroupid)." AND COALESCE(J.DELETED,0) = 0 ";
-							$strsqlworks.="ORDER BY J.DISPLAY_ORDER, J.MEMBER_COUNT DESC, S.DAT_FIRST_AIR, S.ID_SERIE ";
-						}
-						$strsqlworks.="LIMIT ".(int)$arrpageinfo["rows_per_page"]." OFFSET ".(int)$arrpageinfo["offset"];
+						//The rows of this page of the sheet, cut from the whole list
 						$arrworkrows=array();
-						$arrworkids=array();
-						$resultworks=f_sqlselect($strsqlworks);
-						if ($resultworks) {
-							while ($rstempwork=f_sqlresultfetcharray($resultworks)) {
-								$arrworkrows[]=$rstempwork;
-								$arrworkids[]=f_stringtolong($rstempwork['ID_WORK']);
-							}
-							f_sqlfreeresult($resultworks);
+						$arrcreditedmembers=array();
+						foreach (array_slice(f_apicollectionall($strapipath,$arrapiquery,($intismovie ? "movies" : "series"),$rstemp),(int)$arrpageinfo["offset"],(int)$arrpageinfo["rows_per_page"]) as $arrapiwork) {
+							$lngworkid=(int)($arrapiwork[$intismovie ? 'ID_MOVIE' : 'ID_SERIE'] ?? 0);
+							$arrworkrows[]=array(
+								"ID_WORK"=>$lngworkid,
+								"WORK_TITLE"=>$arrapiwork[$intismovie ? 'MOVIE_TITLE' : 'SERIE_TITLE'] ?? '',
+								"WORK_TITLE_FR"=>$arrapiwork[$intismovie ? 'MOVIE_TITLE_FR' : 'SERIE_TITLE_FR'] ?? '',
+								"DAT_START"=>(string)($arrapiwork[$intismovie ? 'DAT_RELEASE' : 'DAT_FIRST_AIR'] ?? ''),
+								"DAT_END"=>($intismovie ? '' : (string)($arrapiwork['DAT_LAST_AIR'] ?? '')),
+								"ID_IMDB"=>(string)($arrapiwork['ID_IMDB'] ?? ''),
+								"IMDB_RATING"=>$arrapiwork['IMDB_RATING'] ?? '',
+								"IMDB_VOTES"=>$arrapiwork['IMDB_VOTES'] ?? 0,
+								"POSTER_PATH"=>(string)($arrapiwork['POSTER_PATH'] ?? ''),
+								"MEMBER_COUNT"=>$arrapiwork['MEMBER_COUNT'] ?? 0,
+								"IS_GROUP_CREDITED"=>$arrapiwork['IS_GROUP_CREDITED'] ?? 0,
+							);
+							$arrcreditedmembers[$lngworkid]=f_groupworkmembershtml($arrapiwork['members'] ?? array());
 						}
-						$arrcreditedmembers=f_groupworkcreditedmembers($lnggroupid, $strworktype, $arrworkids);
 						echo "<table>";
 						foreach ($arrworkrows as $rstempwork) {
-							$lngworkid=f_stringtolong($rstempwork['ID_WORK']);
+							$lngworkid=(int)$rstempwork['ID_WORK'];
 							// Le titre suit la langue de l'interface, comme sur la fiche d'une oeuvre source
 							$strworktitle=trim((string)($rstempwork['WORK_TITLE'] ?? ''));
 							$strworktitlefr=trim((string)($rstempwork['WORK_TITLE_FR'] ?? ''));
 							if ($struilang!="en" && $strworktitlefr!="") {
 								$strworktitle=$strworktitlefr;
 							}
-							$strcaption=f_groupworkcaption(f_stringtolong($rstempwork['MEMBER_COUNT'] ?? 0), $lnggrouppersoncount, f_stringtolong($rstempwork['IS_GROUP_CREDITED'] ?? 0)==1, $arrcreditedmembers[$lngworkid] ?? "");
+							$strcaption=f_groupworkcaption((int)($rstempwork['MEMBER_COUNT'] ?? 0), $lnggrouppersoncount, (int)($rstempwork['IS_GROUP_CREDITED'] ?? 0)==1, $arrcreditedmembers[$lngworkid] ?? "");
 							if ($intismovie) {
 								f_movielistdisplay($lngworkid,$strworktitle,$strworktitle,"",$rstempwork['DAT_START'],$rstempwork['ID_IMDB'],$rstempwork['IMDB_RATING'],$strcaption,$rstempwork['POSTER_PATH'],"",3,0,"float",$rstempwork['IMDB_VOTES']);
 							} else {
@@ -370,6 +264,11 @@ if ($intdbavailable) {
 			echo $strfichebody;
 
 			f_footerdisplay();
+		} elseif ($inthttpcode!=404) {
+			//The API did not answer, or not with a record: say so, not "not found".
+			$strmessage=get_movie_string('lib_api_not_available');
+			f_headerdisplay($strmessage);
+			echo "<h1>".$strmessage."</h1>";
 		} else {
 			f_headerdisplay("Group Not Found");
 			echo "<h1>Group not found.</h1>";
@@ -378,9 +277,5 @@ if ($intdbavailable) {
 		f_headerdisplay("Invalid ID");
 		echo "<h1>Invalid group ID.</h1>";
 	}
-} else {
-	$strmessage=get_movie_string('lib_db_not_available');
-	f_headerdisplay($strmessage);
-	echo "<h1>".$strmessage."</h1>";
 }
 ?>

@@ -2,47 +2,51 @@
 ini_set('memory_limit', -1);
 ini_set('max_execution_time', -1);
 
+//This page reads all its data from the API: no database connection is opened for it.
+$intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 include_once(__DIR__."/movie-sections.inc.php");
 
-if ($intdbavailable) {
-	$lngtechnicalid=f_stringtolong(f_request2("technicalid"));
+{
+	$lngtechnicalid=f_apirequestlong("technicalid");
 	$intfound=false;
+	$inthttpcode=404;
 
 	if ($lngtechnicalid>0) {
-		$strsql="SELECT * FROM T_WC_T2S_TECHNICAL WHERE ID_TECHNICAL = ".f_longtosql($lngtechnicalid);
-		$result=f_sqlselect($strsql);
-		if ($result) {
-			if ($rstemp=f_sqlresultfetcharray($result)) {
-				$intfound=true;
-				$strtechnicallabel=isset($rstemp['WIKIDATA_LABEL']) ? trim((string)$rstemp['WIKIDATA_LABEL']) : '';
-				$strtechnicaldescription=isset($rstemp['DESCRIPTION']) ? trim((string)$rstemp['DESCRIPTION']) : '';
-				$strtechnicaldescriptionfr=isset($rstemp['DESCRIPTION_FR']) ? trim((string)$rstemp['DESCRIPTION_FR']) : '';
-				$strtechnicalname=$strtechnicallabel;
-				if ($strtechnicalname=="") {
-					$strtechnicalname=$strtechnicaldescription;
-				}
-				if ($struilang!="en" && $strtechnicaldescriptionfr!="") {
-					$strtechnicalname=$strtechnicaldescriptionfr;
-				}
-				$strtechnicaltype=isset($rstemp['TECHNICAL_TYPE']) ? $rstemp['TECHNICAL_TYPE'] : '';
-				$lngtechnicalrecordid=isset($rstemp['ID_RECORD']) ? f_stringtolong($rstemp['ID_RECORD']) : 0;
-				$strtechnicalwikidataid=isset($rstemp['ID_WIKIDATA']) ? trim($rstemp['ID_WIKIDATA']) : '';
-				$strtechnicalwikipediapath=isset($rstemp['WIKIPEDIA_IMAGE_PATH']) ? $rstemp['WIKIPEDIA_IMAGE_PATH'] : '';
-				$strtechnicaloverview=isset($rstemp['OVERVIEW']) ? $rstemp['OVERVIEW'] : '';
-				$dblconfidence=isset($rstemp['CONFIDENCE']) ? $rstemp['CONFIDENCE'] : null;
-				$strtimwikipediasearch=isset($rstemp['TIM_WIKIPEDIA_SEARCH']) ? $rstemp['TIM_WIKIPEDIA_SEARCH'] : '';
-				$lngmoviecountfield=isset($rstemp['MOVIE_COUNT']) ? f_stringtolong($rstemp['MOVIE_COUNT']) : 0;
-				$lngseriecountfield=isset($rstemp['SERIE_COUNT']) ? f_stringtolong($rstemp['SERIE_COUNT']) : 0;
-				$dblimdbrating=isset($rstemp['IMDB_RATING']) ? $rstemp['IMDB_RATING'] : null;
-				$dblimdbratingweighted=isset($rstemp['IMDB_RATING_WEIGHTED']) ? $rstemp['IMDB_RATING_WEIGHTED'] : null;
-				$dblpopularity=isset($rstemp['POPULARITY']) ? $rstemp['POPULARITY'] : null;
-				$lngdisplayorder=isset($rstemp['DISPLAY_ORDER']) ? f_stringtolong($rstemp['DISPLAY_ORDER']) : 0;
-				$strdatcreat=isset($rstemp['DAT_CREAT']) ? $rstemp['DAT_CREAT'] : '';
-				$strtimupdated=isset($rstemp['TIM_UPDATED']) ? $rstemp['TIM_UPDATED'] : '';
+		//The record and the first page of its list of movies come in one call. It is asked in
+		//English with the French columns kept: the page shows the stored description in both
+		//languages, and the titles and posters as stored, whatever the language of the page.
+		$strapipath="/technicals/".$lngtechnicalid;
+		$arrapiquery=array("ui_language"=>"en","fr_columns"=>"keep","rows_per_page"=>T2S_API_ROWS_PER_PAGE);
+		$rstemp=f_apiget($strapipath,$arrapiquery,$inthttpcode,$strapierror);
+		if (is_array($rstemp)) {
+			$intfound=true;
+			$strtechnicallabel=trim((string)($rstemp['WIKIDATA_LABEL'] ?? ''));
+			$strtechnicaldescription=trim((string)($rstemp['DESCRIPTION'] ?? ''));
+			$strtechnicaldescriptionfr=trim((string)($rstemp['DESCRIPTION_FR'] ?? ''));
+			$strtechnicalname=$strtechnicallabel;
+			if ($strtechnicalname=="") {
+				$strtechnicalname=$strtechnicaldescription;
 			}
-			f_sqlfreeresult($result);
+			if ($struilang!="en" && $strtechnicaldescriptionfr!="") {
+				$strtechnicalname=$strtechnicaldescriptionfr;
+			}
+			$strtechnicaltype=(string)($rstemp['TECHNICAL_TYPE'] ?? '');
+			$lngtechnicalrecordid=(int)($rstemp['ID_RECORD'] ?? 0);
+			$strtechnicalwikidataid=trim((string)($rstemp['ID_WIKIDATA'] ?? ''));
+			$strtechnicalwikipediapath=(string)($rstemp['WIKIPEDIA_IMAGE_PATH'] ?? '');
+			$strtechnicaloverview=(string)($rstemp['OVERVIEW'] ?? '');
+			$dblconfidence=$rstemp['CONFIDENCE'] ?? null;
+			$strtimwikipediasearch=f_apitimestamp($rstemp['TIM_WIKIPEDIA_SEARCH'] ?? '');
+			$lngmoviecountfield=(int)($rstemp['MOVIE_COUNT'] ?? 0);
+			$lngseriecountfield=(int)($rstemp['SERIE_COUNT'] ?? 0);
+			$dblimdbrating=$rstemp['IMDB_RATING'] ?? null;
+			$dblimdbratingweighted=$rstemp['IMDB_RATING_WEIGHTED'] ?? null;
+			$dblpopularity=$rstemp['POPULARITY'] ?? null;
+			$lngdisplayorder=(int)($rstemp['DISPLAY_ORDER'] ?? 0);
+			$strdatcreat=f_apitimestamp($rstemp['DAT_CREAT'] ?? '');
+			$strtimupdated=f_apitimestamp($rstemp['TIM_UPDATED'] ?? '');
 		}
 
 		if ($intfound) {
@@ -111,46 +115,25 @@ if ($intdbavailable) {
 			}
 
 			if ($strtechnicalwikidataid!="") {
-				// Vingt lignes de lecture V1 et un repli de langue
-				// remplaces par un appel. ALIASES etait de la donnee morte, elle disparait.
-				$strwditeminstanceofid=f_wikidataiteminstanceof_v2($strtechnicalwikidataid);
-				// Le libelle de la classe se lit en V2, repli V1.
-				// f_getwikidatalabel fait le meme repli de langue que les deux requetes
-				// qu'elle remplace, mais dans V2 d'abord et V1 seulement en dernier ressort.
-				$strwditeminstanceoflabel=f_getwikidatalabel($strwditeminstanceofid,$struilang,$arrwdsourcelabel);
+				//The class of the record and its statements, then its article: two calls, in the
+				//language of the page.
+				$arrwikidata=f_apiget("/wikidata/".$strtechnicalwikidataid,array("ui_language"=>$struilang));
 				echo f_moviesectionopen("wikidata","🧬",get_movie_string('lib_wikidata_section'));
 				$strpropertyurl="property.php?propertyid=P31";
-				echo "<p><strong><a href=\"".$strpropertyurl."\">".get_movie_string('lib_wikidata_type')."</a>:</strong> ".$strwditeminstanceoflabel."</p>";
-				$strwikidataeverything=f_wikidataallpropertiesv2($struilang,$strtechnicalwikidataid,", ");
-				echo $strwikidataeverything;
+				echo "<p><strong><a href=\"".$strpropertyurl."\">".get_movie_string('lib_wikidata_type')."</a>:</strong> ".f_apiwikidatatypelabel($arrwikidata)."</p>";
+				echo f_apiwikidatablock($arrwikidata,$struilang,", ");
 
 				echo f_moviesectionopen("wikipedia","📖",get_movie_string('lib_wikipedia_section'));
-				$strwikipediacontent=f_wikipediallsections($struilang,$strtechnicalwikidataid,$strsep=", ");
-				echo $strwikipediacontent;
+				echo f_apiwikipediablock(f_apiget("/wikipedia/".$strtechnicalwikidataid,array("ui_language"=>$struilang)),$struilang,f_apiwikipediastrings());
 			}
 
-			$lngmoviecount = 0;
-			$strsqlmoviescount = "SELECT COUNT(J.ID_MOVIE) AS COMPTE FROM T_WC_T2S_MOVIE_TECHNICAL J WHERE J.ID_TECHNICAL = ".f_longtosql($lngtechnicalid);
-			$resultmoviescount = f_sqlselect($strsqlmoviescount);
-			if ($resultmoviescount) {
-				if ($rtempcnt = f_sqlresultfetcharray($resultmoviescount)) {
-					$lngmoviecount = f_stringtolong($rtempcnt['COMPTE']);
-				}
-				f_sqlfreeresult($resultmoviescount);
-			}
-			echo f_moviesectionopen("movies","🎬",get_movie_string('lib_movies_section').": ".$lngmoviecount,1);
+			//The first page came with the record, the following ones are read here. The count in
+			//the heading is the API's total, also when a later page failed.
+			echo f_moviesectionopen("movies","🎬",get_movie_string('lib_movies_section').": ".f_apicollectiontotal($rstemp,"movies"),1);
 			echo "<table>";
-			$strsqlmovies="SELECT M.ID_MOVIE, M.MOVIE_TITLE, M.DAT_RELEASE, M.ID_IMDB, M.IMDB_RATING, M.IMDB_VOTES, M.POSTER_PATH ";
-			$strsqlmovies.="FROM T_WC_T2S_MOVIE M ";
-			$strsqlmovies.="JOIN T_WC_T2S_MOVIE_TECHNICAL J ON M.ID_MOVIE = J.ID_MOVIE ";
-			$strsqlmovies.="WHERE J.ID_TECHNICAL = ".f_longtosql($lngtechnicalid)." ";
-			$strsqlmovies.="ORDER BY M.IMDB_RATING_WEIGHTED DESC";
-			$resultmovies=f_sqlselect($strsqlmovies);
-			if ($resultmovies) {
-				while ($rstempmovie=f_sqlresultfetcharray($resultmovies)) {
-					f_movielistdisplay($rstempmovie['ID_MOVIE'],$rstempmovie['MOVIE_TITLE'],$rstempmovie['MOVIE_TITLE'],"", $rstempmovie['DAT_RELEASE'],$rstempmovie['ID_IMDB'],$rstempmovie['IMDB_RATING'],"", $rstempmovie['POSTER_PATH'],"",3,0,"float",$rstempmovie['IMDB_VOTES']);
-				}
-				f_sqlfreeresult($resultmovies);
+			foreach (f_apicollectionall($strapipath,$arrapiquery,"movies",$rstemp) as $rstempmovie) {
+				$strmovietitle=(string)($rstempmovie['MOVIE_TITLE'] ?? '');
+				f_movielistdisplay($rstempmovie['ID_MOVIE'] ?? 0,$strmovietitle,$strmovietitle,"",(string)($rstempmovie['DAT_RELEASE'] ?? ''),(string)($rstempmovie['ID_IMDB'] ?? ''),$rstempmovie['IMDB_RATING'] ?? '',"",(string)($rstempmovie['POSTER_PATH'] ?? ''),"",3,0,"float",$rstempmovie['IMDB_VOTES'] ?? 0);
 			}
 			echo "</table>";
 			echo f_moviesectionclose();
@@ -163,6 +146,11 @@ if ($intdbavailable) {
 			echo $strfichebody;
 
 			f_footerdisplay();
+		} elseif ($inthttpcode!=404) {
+			//The API did not answer, or not with a record: say so, not "not found".
+			$strmessage=get_movie_string('lib_api_not_available');
+			f_headerdisplay($strmessage);
+			echo "<h1>".$strmessage."</h1>";
 		} else {
 			f_headerdisplay("Technical Not Found");
 			echo "<h1>Technical not found.</h1>";
@@ -171,9 +159,5 @@ if ($intdbavailable) {
 		f_headerdisplay("Invalid ID");
 		echo "<h1>Invalid technical ID.</h1>";
 	}
-} else {
-	$strmessage=get_movie_string('lib_db_not_available');
-	f_headerdisplay($strmessage);
-	echo "<h1>".$strmessage."</h1>";
 }
 ?>

@@ -73,14 +73,34 @@ f_check("array",f_apirequestlong("arr"),0);
 f_check("outer spaces",f_apirequestlong("pad"),7);
 f_check("zero",f_apirequestlong("zero"),0);
 
+echo "\nText parameter\n";
+$_GET=array("search"=>"  Jean-Luc Godard  ","tag"=>"<b>a & \"b\"</b>","ctl"=>"a\x00b\nc","arr"=>array("x"),"bad"=>"a\xC3","long"=>str_repeat("\xC3\xA9",600),"order"=>"title");
+$_POST=array("posted"=>"from the form");
+f_check("outer spaces removed",f_apirequeststring("search"),"Jean-Luc Godard");
+f_check("not escaped: the page escapes where it writes",f_apirequeststring("tag"),"<b>a & \"b\"</b>");
+f_check("control characters become a space",f_apirequeststring("ctl"),"a b c");
+f_check("array",f_apirequeststring("arr"),"");
+f_check("invalid UTF-8",f_apirequeststring("bad"),"");
+f_check("cut at the length kept, in characters",mb_strlen(f_apirequeststring("long"),"UTF-8"),500);
+f_check("form when not in the query string",f_apirequeststring("posted"),"from the form");
+f_check("absent",f_apirequeststring("nothing"),"");
+f_check("known choice",f_apirequestchoice("order",array("title","date"),"date"),"title");
+f_check("unknown choice falls back",f_apirequestchoice("search",array("title","date"),"date"),"date");
+
+echo "\nDate and time\n";
+f_check("API form",f_apitimestamp("2026-05-20T10:34:20"),"2026-05-20 10:34:20");
+f_check("fraction of a second dropped",f_apitimestamp("2026-05-20T10:34:20.123456"),"2026-05-20 10:34:20");
+f_check("date alone unchanged",f_apitimestamp("2025-08-08"),"2025-08-08");
+f_check("null",f_apitimestamp(null),"");
+
 echo "\nPages of a long list\n";
-f_check("short list, one page",f_apipagesneeded(57,57),0);
-f_check("empty list",f_apipagesneeded(0,0),0);
-f_check("exactly one full page",f_apipagesneeded(200,200),0);
-f_check("one row more",f_apipagesneeded(201,200),1);
-f_check("1223 rows: six more pages",f_apipagesneeded(1223,200),6);
-f_check("a first page not full ends the list",f_apipagesneeded(1223,150),0);
-f_check("a wrong total cannot loop",f_apipagesneeded(100000000,200),T2S_API_MAX_PAGES-1);
+f_check("short list, one page",f_apipagesneeded(57,57,200),0);
+f_check("empty list",f_apipagesneeded(0,0,200),0);
+f_check("exactly one full page",f_apipagesneeded(200,200,200),0);
+f_check("one row more",f_apipagesneeded(201,200,200),1);
+f_check("1223 rows: six more pages",f_apipagesneeded(1223,200,200),6);
+f_check("a first page not full ends the list",f_apipagesneeded(1223,150,200),0);
+f_check("a wrong total cannot loop",f_apipagesneeded(100000000,200,200),T2S_API_MAX_PAGES-1);
 
 echo "\nTotal of a list\n";
 f_check("from the pagination block",f_apicollectiontotal(array("movies"=>array(1,2),"pagination"=>array("movies"=>array("total"=>1223))),"movies"),1223);

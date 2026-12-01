@@ -16,11 +16,12 @@
  */
 
 //Rows asked for per page of an embedded list (movies of a movement, cast of a movie). It is
-//the maximum the API accepts: a larger value is clamped there, a smaller one costs more calls.
-define('T2S_API_ROWS_PER_PAGE', 200);
+//the maximum the API accepts, so that a list of several thousand rows costs one or two calls.
+//An API that accepts fewer answers with its own page size, which the paging then follows.
+define('T2S_API_ROWS_PER_PAGE', 5000);
 
-//Pages read at most for one list: 200 pages of 200 rows is far above the longest list of the
-//site, and stops a loop if the API ever answered a total it cannot serve.
+//Pages read at most for one list: far above what the longest list of the site needs, it
+//stops a loop if the API ever answered a total it cannot serve.
 define('T2S_API_MAX_PAGES', 200);
 
 function f_apirequestlong($strname) {
@@ -36,6 +37,45 @@ function f_apirequestlong($strname) {
 		return 0;
 	}
 	return (int)trim($varvalue);
+}
+
+function f_apirequeststring($strname,$lngmaxlength=500) {
+	//Purpose: A text parameter of the request (a search, a filter, a sort key)
+	//Params:	$strname: Name of the parameter, read in the query string, then in the form
+	//			$lngmaxlength: Characters kept at most
+	//Returns: The text as it was typed, or "" when the parameter is absent or is not a text
+	//
+	//The value is NOT escaped: nothing here knows where it goes. It is sent to the API as a
+	//query parameter (f_apiurl encodes it) and must be escaped where it is written into a page
+	//(f_htmlattr or htmlspecialchars). Only what no destination accepts is removed: invalid
+	//UTF-8, control characters, outer spaces, and anything beyond the length kept.
+	$varvalue=$_GET[$strname] ?? ($_POST[$strname] ?? "");
+	if (!is_string($varvalue) || !mb_check_encoding($varvalue,"UTF-8")) {
+		return "";
+	}
+	$strvalue=trim((string)preg_replace('/[\x00-\x1F\x7F]+/u'," ",$varvalue));
+	return mb_substr($strvalue,0,max(0,(int)$lngmaxlength),"UTF-8");
+}
+
+function f_apirequestchoice($strname,$arrallowed,$strdefault="") {
+	//Purpose: A parameter of the request that only takes one of a few known values
+	//Params:	$strname: Name of the parameter
+	//			$arrallowed: Accepted values
+	//			$strdefault: Value returned for anything else
+	//Returns: The value when it is one of $arrallowed, else $strdefault
+	$strvalue=f_apirequeststring($strname,100);
+	return in_array($strvalue,$arrallowed,true) ? $strvalue : $strdefault;
+}
+
+function f_apitimestamp($vartimestamp) {
+	//Purpose: A date and time of the API, written as the pages have always shown it
+	//Params:	$vartimestamp: "2026-05-20T10:34:20" (the API's form), or anything else
+	//Returns: "2026-05-20 10:34:20"; any other value comes back as a string, unchanged
+	$strtimestamp=(string)($vartimestamp ?? "");
+	if (preg_match('/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})/',$strtimestamp,$arrmatch)) {
+		return $arrmatch[1]." ".$arrmatch[2];
+	}
+	return $strtimestamp;
 }
 
 function f_apiurl($strbaseurl,$strpath,$arrquery=array()) {
@@ -169,12 +209,14 @@ function f_apicollectionall($strpath,$arrquery,$strcollection,$arrrecord,&$strer
 	$strerror="";
 	$arrrows=(isset($arrrecord[$strcollection]) && is_array($arrrecord[$strcollection])) ? $arrrecord[$strcollection] : array();
 	$lngtotal=isset($arrrecord["pagination"][$strcollection]["total"]) ? (int)$arrrecord["pagination"][$strcollection]["total"] : count($arrrows);
-	$lngpages=f_apipagesneeded($lngtotal,count($arrrows));
+	//The page size is the one the API answered with: it may be smaller than the one asked for.
+	$lngrowsperpage=isset($arrrecord["pagination"][$strcollection]["rows_per_page"]) ? (int)$arrrecord["pagination"][$strcollection]["rows_per_page"] : T2S_API_ROWS_PER_PAGE;
+	$lngpages=f_apipagesneeded($lngtotal,count($arrrows),$lngrowsperpage);
 	for ($lngpage=2; $lngpage<=$lngpages+1; $lngpage++) {
 		$arrpagequery=$arrquery;
 		$arrpagequery["collection"]=$strcollection;
 		$arrpagequery["page"]=$lngpage;
-		$arrpagequery["rows_per_page"]=T2S_API_ROWS_PER_PAGE;
+		$arrpagequery["rows_per_page"]=$lngrowsperpage;
 		$arrpage=f_apiget($strpath,$arrpagequery,$inthttpcode,$strpageerror);
 		if (!is_array($arrpage) || !isset($arrpage[$strcollection]) || !is_array($arrpage[$strcollection])) {
 			$strerror=$strpageerror!="" ? $strpageerror : "Unexpected answer";
@@ -188,6 +230,44 @@ function f_apicollectionall($strpath,$arrquery,$strcollection,$arrrecord,&$strer
 		}
 	}
 	return $arrrows;
+}
+
+function f_apicollectionpage($strpath,$arrquery,$strcollection,&$lngpage,$lngrowsperpage,&$lngtotal) {
+	//Purpose: One page of one embedded list of a record, for a sheet that pages its lists itself
+	//Params:	$strpath, $arrquery: The record and the parameters that shape the list (role, sort)
+	//			$strcollection: Name of the list
+	//			$lngpage: Page asked for; set by reference to the page actually read, which is the
+	//			last one when the page asked for is beyond it (a link kept from an older, longer list)
+	//			$lngrowsperpage: Rows per page of the sheet
+	//			$lngtotal: set by reference to the number of rows of the whole list
+	//Returns: The rows of the page (array), empty when the list is empty or the API did not answer
+	$lngpage=max(1,(int)$lngpage);
+	$lngrowsperpage=max(1,(int)$lngrowsperpage);
+	$lngtotal=0;
+	$arrquery["collection"]=$strcollection;
+	$arrquery["rows_per_page"]=$lngrowsperpage;
+	for ($inttry=0; $inttry<2; $inttry++) {
+		$arrquery["page"]=$lngpage;
+		$arrpage=f_apiget($strpath,$arrquery);
+		$arrrows=(is_array($arrpage) && isset($arrpage[$strcollection]) && is_array($arrpage[$strcollection])) ? $arrpage[$strcollection] : array();
+		$lngtotal=f_apicollectiontotal(is_array($arrpage) ? $arrpage : array(),$strcollection);
+		if ($arrrows || $lngpage==1) {
+			return $arrrows;
+		}
+		//Beyond the last page the API answers no row and no total: the total is read on the
+		//first page, then the last page is read in place of the one asked for.
+		$arrquery["page"]=1;
+		$arrquery["rows_per_page"]=1;
+		$arrfirst=f_apiget($strpath,$arrquery);
+		$lngtotal=f_apicollectiontotal(is_array($arrfirst) ? $arrfirst : array(),$strcollection);
+		$arrquery["rows_per_page"]=$lngrowsperpage;
+		if ($lngtotal<=0) {
+			$lngpage=1;
+			return array();
+		}
+		$lngpage=(int)ceil($lngtotal/$lngrowsperpage);
+	}
+	return array();
 }
 
 function f_apicollectiontotal($arrrecord,$strcollection) {

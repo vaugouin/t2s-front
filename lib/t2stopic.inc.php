@@ -2,33 +2,37 @@
 ini_set('memory_limit', -1);
 ini_set('max_execution_time', -1);
 
+//This page reads all its data from the API: no database connection is opened for it.
+$intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 include_once(__DIR__."/movie-sections.inc.php");
 
-if ($intdbavailable) {
-	$lngtopicid=f_stringtolong(f_request2("topicid"));
+{
+	$lngtopicid=f_apirequestlong("topicid");
+	$inthttpcode=404;
 	$intfound=false;
 
 	if ($lngtopicid>0) {
-		$strsql="SELECT * FROM T_WC_T2S_TOPIC WHERE ID_TOPIC = ".f_longtosql($lngtopicid);
-		$result=f_sqlselect($strsql);
-		if ($result) {
-			if ($rstemp=f_sqlresultfetcharray($result)) {
-				$intfound=true;
-				$strtopicname=isset($rstemp['TOPIC_NAME']) ? $rstemp['TOPIC_NAME'] : '';
-				if ($struilang!="en" && isset($rstemp['TOPIC_NAME_FR']) && trim((string)$rstemp['TOPIC_NAME_FR'])!="") {
-					$strtopicname=$rstemp['TOPIC_NAME_FR'];
-				}
-				$strtopicsource=isset($rstemp['TOPIC_SOURCE']) ? $rstemp['TOPIC_SOURCE'] : '';
-				$strtopictype=isset($rstemp['TOPIC_TYPE']) ? $rstemp['TOPIC_TYPE'] : '';
-				$lngtopicrecordid=isset($rstemp['ID_RECORD']) ? f_stringtolong($rstemp['ID_RECORD']) : 0;
-				$strtopicwikidataid=isset($rstemp['ID_WIKIDATA']) ? trim($rstemp['ID_WIKIDATA']) : '';
-				$strtopicposterpath=isset($rstemp['POSTER_PATH']) ? $rstemp['POSTER_PATH'] : '';
-				$strtopicwikipediapath=isset($rstemp['WIKIPEDIA_IMAGE_PATH']) ? $rstemp['WIKIPEDIA_IMAGE_PATH'] : '';
-				$strtopicoverview=isset($rstemp['OVERVIEW']) ? $rstemp['OVERVIEW'] : '';
+		//The record and the first page of its lists come in one call. It is asked in English
+		//with the French columns kept: the name of the topic follows the language of the page,
+		//the titles and the posters of the lists are the stored ones in both languages.
+		$strapipath="/topics/".$lngtopicid;
+		$arrapiquery=array("ui_language"=>"en","fr_columns"=>"keep","rows_per_page"=>T2S_API_ROWS_PER_PAGE);
+		$rstemp=f_apiget($strapipath,$arrapiquery,$inthttpcode,$strapierror);
+		if (is_array($rstemp)) {
+			$intfound=true;
+			$strtopicname=isset($rstemp['TOPIC_NAME']) ? $rstemp['TOPIC_NAME'] : '';
+			if ($struilang!="en" && isset($rstemp['TOPIC_NAME_FR']) && trim((string)$rstemp['TOPIC_NAME_FR'])!="") {
+				$strtopicname=$rstemp['TOPIC_NAME_FR'];
 			}
-			f_sqlfreeresult($result);
+			$strtopicsource=isset($rstemp['TOPIC_SOURCE']) ? $rstemp['TOPIC_SOURCE'] : '';
+			$strtopictype=isset($rstemp['TOPIC_TYPE']) ? $rstemp['TOPIC_TYPE'] : '';
+			$lngtopicrecordid=isset($rstemp['ID_RECORD']) ? f_stringtolong($rstemp['ID_RECORD']) : 0;
+			$strtopicwikidataid=isset($rstemp['ID_WIKIDATA']) ? trim($rstemp['ID_WIKIDATA']) : '';
+			$strtopicposterpath=isset($rstemp['POSTER_PATH']) ? $rstemp['POSTER_PATH'] : '';
+			$strtopicwikipediapath=isset($rstemp['WIKIPEDIA_IMAGE_PATH']) ? $rstemp['WIKIPEDIA_IMAGE_PATH'] : '';
+			$strtopicoverview=isset($rstemp['OVERVIEW']) ? $rstemp['OVERVIEW'] : '';
 		}
 
 		if ($intfound) {
@@ -79,71 +83,31 @@ if ($intdbavailable) {
 				echo "<p>".nl2br(f_htmlspecialchars($strtopicoverview))."</p>";
 			}
 			if ($strtopicwikidataid!="") {
-				// Vingt lignes de lecture V1 et un repli de langue
-				// remplaces par un appel. ALIASES etait de la donnee morte, elle disparait.
-				$strwditeminstanceofid=f_wikidataiteminstanceof_v2($strtopicwikidataid);
-				// Le libelle de la classe se lit en V2, repli V1.
-				// f_getwikidatalabel fait le meme repli de langue que les deux requetes
-				// qu'elle remplace, mais dans V2 d'abord et V1 seulement en dernier ressort.
-				$strwditeminstanceoflabel=f_getwikidatalabel($strwditeminstanceofid,$struilang,$arrwdsourcelabel);
+				//The class of the record and its statements, then its article: two calls, in the
+				//language of the page.
+				$arrwikidata=f_apiget("/wikidata/".$strtopicwikidataid,array("ui_language"=>$struilang));
 				echo f_moviesectionopen("wikidata","🧬",get_movie_string('lib_wikidata_section'));
 				$strpropertyurl="property.php?propertyid=P31";
-				echo "<p><strong><a href=\"".$strpropertyurl."\">".get_movie_string('lib_wikidata_type')."</a>:</strong> ".$strwditeminstanceoflabel."</p>";
-				$strwikidataeverything=f_wikidataallpropertiesv2($struilang,$strtopicwikidataid,", ");
-				echo $strwikidataeverything;
+				echo "<p><strong><a href=\"".$strpropertyurl."\">".get_movie_string('lib_wikidata_type')."</a>:</strong> ".f_apiwikidatatypelabel($arrwikidata)."</p>";
+				echo f_apiwikidatablock($arrwikidata,$struilang,", ");
 
 				echo f_moviesectionopen("wikipedia","📖",get_movie_string('lib_wikipedia_section'));
-				$strwikipediacontent=f_wikipediallsections($struilang,$strtopicwikidataid,$strsep=", ");
-				echo $strwikipediacontent;
+				echo f_apiwikipediablock(f_apiget("/wikipedia/".$strtopicwikidataid,array("ui_language"=>$struilang)),$struilang,f_apiwikipediastrings());
 			}
 
-			$lngmoviecount = 0;
-			$strsqlmoviescount = "SELECT COUNT(J.ID_MOVIE) AS COMPTE FROM T_WC_T2S_MOVIE_TOPIC J WHERE J.ID_TOPIC = ".f_longtosql($lngtopicid);
-			$resultmoviescount = f_sqlselect($strsqlmoviescount);
-			if ($resultmoviescount) {
-				if ($rtempcnt = f_sqlresultfetcharray($resultmoviescount)) {
-					$lngmoviecount = f_stringtolong($rtempcnt['COMPTE']);
-				}
-				f_sqlfreeresult($resultmoviescount);
-			}
-			echo f_moviesectionopen("movies","🎬",get_movie_string('lib_movies_section').": ".$lngmoviecount,1);
+			echo f_moviesectionopen("movies","🎬",get_movie_string('lib_movies_section').": ".f_apicollectiontotal($rstemp,"movies"),1);
 			echo "<table>";
-			$strsqlmovies="SELECT M.ID_MOVIE, M.MOVIE_TITLE, M.DAT_RELEASE, M.ID_IMDB, M.IMDB_RATING, M.IMDB_VOTES, M.POSTER_PATH ";
-			$strsqlmovies.="FROM T_WC_T2S_MOVIE M ";
-			$strsqlmovies.="JOIN T_WC_T2S_MOVIE_TOPIC J ON M.ID_MOVIE = J.ID_MOVIE ";
-			$strsqlmovies.="WHERE J.ID_TOPIC = ".f_longtosql($lngtopicid)." ";
-			$strsqlmovies.="ORDER BY J.DISPLAY_ORDER, M.DAT_RELEASE DESC";
-			$resultmovies=f_sqlselect($strsqlmovies);
-			if ($resultmovies) {
-				while ($rstempmovie=f_sqlresultfetcharray($resultmovies)) {
-					f_movielistdisplay($rstempmovie['ID_MOVIE'],$rstempmovie['MOVIE_TITLE'],$rstempmovie['MOVIE_TITLE'],"", $rstempmovie['DAT_RELEASE'],$rstempmovie['ID_IMDB'],$rstempmovie['IMDB_RATING'],"", $rstempmovie['POSTER_PATH'],"",3,0,"float",$rstempmovie['IMDB_VOTES']);
-				}
-				f_sqlfreeresult($resultmovies);
+			foreach (f_apicollectionall($strapipath,$arrapiquery,"movies",$rstemp) as $rstempmovie) {
+				$strmovietitle=(string)($rstempmovie['MOVIE_TITLE'] ?? '');
+				f_movielistdisplay($rstempmovie['ID_MOVIE'] ?? 0,$strmovietitle,$strmovietitle,"",(string)($rstempmovie['DAT_RELEASE'] ?? ''),(string)($rstempmovie['ID_IMDB'] ?? ''),$rstempmovie['IMDB_RATING'] ?? '',"",(string)($rstempmovie['POSTER_PATH'] ?? ''),"",3,0,"float",$rstempmovie['IMDB_VOTES'] ?? 0);
 			}
 			echo "</table>";
 
-			$lngseriecount = 0;
-			$strsqlseriescount = "SELECT COUNT(J.ID_SERIE) AS COMPTE FROM T_WC_T2S_SERIE_TOPIC J WHERE J.ID_TOPIC = ".f_longtosql($lngtopicid);
-			$resultseriescount = f_sqlselect($strsqlseriescount);
-			if ($resultseriescount) {
-				if ($rtempcnt = f_sqlresultfetcharray($resultseriescount)) {
-					$lngseriecount = f_stringtolong($rtempcnt['COMPTE']);
-				}
-				f_sqlfreeresult($resultseriescount);
-			}
-			echo f_moviesectionopen("series","📺",get_movie_string('lib_tv_shows_section').": ".$lngseriecount,1);
+			echo f_moviesectionopen("series","📺",get_movie_string('lib_tv_shows_section').": ".f_apicollectiontotal($rstemp,"series"),1);
 			echo "<table>";
-			$strsqlseries="SELECT S.ID_SERIE, S.SERIE_TITLE, S.DAT_FIRST_AIR, S.DAT_LAST_AIR, S.ID_IMDB, S.IMDB_RATING, S.IMDB_VOTES, S.POSTER_PATH ";
-			$strsqlseries.="FROM T_WC_T2S_SERIE S ";
-			$strsqlseries.="JOIN T_WC_T2S_SERIE_TOPIC J ON S.ID_SERIE = J.ID_SERIE ";
-			$strsqlseries.="WHERE J.ID_TOPIC = ".f_longtosql($lngtopicid)." ";
-			$strsqlseries.="ORDER BY J.DISPLAY_ORDER, S.DAT_FIRST_AIR DESC";
-			$resultseries=f_sqlselect($strsqlseries);
-			if ($resultseries) {
-				while ($rstempserierow=f_sqlresultfetcharray($resultseries)) {
-					f_serielistdisplay($rstempserierow['ID_SERIE'],$rstempserierow['SERIE_TITLE'],$rstempserierow['SERIE_TITLE'],"", $rstempserierow['DAT_FIRST_AIR'],$rstempserierow['DAT_LAST_AIR'],$rstempserierow['ID_IMDB'],$rstempserierow['IMDB_RATING'],"", $rstempserierow['POSTER_PATH'],"",3,0,"float",$rstempserierow['IMDB_VOTES']);
-				}
-				f_sqlfreeresult($resultseries);
+			foreach (f_apicollectionall($strapipath,$arrapiquery,"series",$rstemp) as $rstempserierow) {
+				$strserietitle=(string)($rstempserierow['SERIE_TITLE'] ?? '');
+				f_serielistdisplay($rstempserierow['ID_SERIE'] ?? 0,$strserietitle,$strserietitle,"",(string)($rstempserierow['DAT_FIRST_AIR'] ?? ''),(string)($rstempserierow['DAT_LAST_AIR'] ?? ''),(string)($rstempserierow['ID_IMDB'] ?? ''),$rstempserierow['IMDB_RATING'] ?? '',"",(string)($rstempserierow['POSTER_PATH'] ?? ''),"",3,0,"float",$rstempserierow['IMDB_VOTES'] ?? 0);
 			}
 			echo "</table>";
 			echo f_moviesectionclose();
@@ -155,6 +119,11 @@ if ($intdbavailable) {
 			echo f_movieanchorbar();
 			echo $strfichebody;
 			f_footerdisplay();
+		} elseif ($inthttpcode!=404) {
+			//The API did not answer, or not with a record: say so, not "not found".
+			$strmessage=get_movie_string('lib_api_not_available');
+			f_headerdisplay($strmessage);
+			echo "<h1>".$strmessage."</h1>";
 		} else {
 			f_headerdisplay("Topic Not Found");
 			echo "<h1>Topic not found.</h1>";
@@ -163,9 +132,5 @@ if ($intdbavailable) {
 		f_headerdisplay("Invalid ID");
 		echo "<h1>Invalid topic ID.</h1>";
 	}
-} else {
-	$strmessage=get_movie_string('lib_db_not_available');
-	f_headerdisplay($strmessage);
-	echo "<h1>".$strmessage."</h1>";
 }
 ?>

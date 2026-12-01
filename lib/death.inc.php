@@ -2,29 +2,33 @@
 ini_set('memory_limit', -1);
 ini_set('max_execution_time', -1);
 
+//This page reads all its data from the API: no database connection is opened for it.
+$intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 include_once(__DIR__."/movie-sections.inc.php");
 
-if ($intdbavailable) {
-	$lngdeathid=f_stringtolong(f_request2("deathid"));
+{
+	$lngdeathid=f_apirequestlong("deathid");
+	$inthttpcode=404;
 	$intfound=false;
 
 	if ($lngdeathid>0) {
-		$strsql="SELECT * FROM T_WC_T2S_DEATH WHERE ID_DEATH = ".f_longtosql($lngdeathid);
-		$result=f_sqlselect($strsql);
-		if ($result) {
-			if ($rstemp=f_sqlresultfetcharray($result)) {
-				$intfound=true;
-				$strdeathname=isset($rstemp['DEATH_NAME']) ? $rstemp['DEATH_NAME'] : '';
-				$strdeathsource=isset($rstemp['DEATH_SOURCE']) ? $rstemp['DEATH_SOURCE'] : '';
-				$strdeathtype=isset($rstemp['DEATH_TYPE']) ? $rstemp['DEATH_TYPE'] : '';
-				$strdeathwikidataid=isset($rstemp['ID_WIKIDATA']) ? trim($rstemp['ID_WIKIDATA']) : '';
-				$strdeathprofilepath=isset($rstemp['PROFILE_PATH']) ? $rstemp['PROFILE_PATH'] : '';
-				$strdeathwikipediapath=isset($rstemp['WIKIPEDIA_IMAGE_PATH']) ? $rstemp['WIKIPEDIA_IMAGE_PATH'] : '';
-				$strdeathoverview=isset($rstemp['OVERVIEW']) ? $rstemp['OVERVIEW'] : '';
-			}
-			f_sqlfreeresult($result);
+		//The record and the first page of its lists come in one call. It is asked in English
+		//whatever the language of the page: the name, the titles and the posters are then the
+		//stored ones, which this page has always shown in both languages.
+		$strapipath="/deaths/".$lngdeathid;
+		$arrapiquery=array("ui_language"=>"en","fr_columns"=>"keep","rows_per_page"=>T2S_API_ROWS_PER_PAGE);
+		$rstemp=f_apiget($strapipath,$arrapiquery,$inthttpcode,$strapierror);
+		if (is_array($rstemp)) {
+			$intfound=true;
+			$strdeathname=isset($rstemp['DEATH_NAME']) ? $rstemp['DEATH_NAME'] : '';
+			$strdeathsource=isset($rstemp['DEATH_SOURCE']) ? $rstemp['DEATH_SOURCE'] : '';
+			$strdeathtype=isset($rstemp['DEATH_TYPE']) ? $rstemp['DEATH_TYPE'] : '';
+			$strdeathwikidataid=isset($rstemp['ID_WIKIDATA']) ? trim($rstemp['ID_WIKIDATA']) : '';
+			$strdeathprofilepath=isset($rstemp['PROFILE_PATH']) ? $rstemp['PROFILE_PATH'] : '';
+			$strdeathwikipediapath=isset($rstemp['WIKIPEDIA_IMAGE_PATH']) ? $rstemp['WIKIPEDIA_IMAGE_PATH'] : '';
+			$strdeathoverview=isset($rstemp['OVERVIEW']) ? $rstemp['OVERVIEW'] : '';
 		}
 
 		if ($intfound) {
@@ -56,46 +60,22 @@ if ($intdbavailable) {
 				echo "<p>".nl2br(f_htmlspecialchars($strdeathoverview))."</p>";
 			}
 			if ($strdeathwikidataid!="") {
-				// Vingt lignes de lecture V1 et un repli de langue
-				// remplaces par un appel. ALIASES etait de la donnee morte, elle disparait.
-				$strwditeminstanceofid=f_wikidataiteminstanceof_v2($strdeathwikidataid);
-				// Le libelle de la classe se lit en V2, repli V1.
-				// f_getwikidatalabel fait le meme repli de langue que les deux requetes
-				// qu'elle remplace, mais dans V2 d'abord et V1 seulement en dernier ressort.
-				$strwditeminstanceoflabel=f_getwikidatalabel($strwditeminstanceofid,$struilang,$arrwdsourcelabel);
+				//The class of the record and its statements, then its article: two calls, in the
+				//language of the page.
+				$arrwikidata=f_apiget("/wikidata/".$strdeathwikidataid,array("ui_language"=>$struilang));
 				echo f_moviesectionopen("wikidata","🧬",get_movie_string('lib_wikidata_section'));
 				$strpropertyurl="property.php?propertyid=P31";
-				echo "<p><strong><a href=\"".$strpropertyurl."\">".get_movie_string('lib_wikidata_type')."</a>:</strong> ".$strwditeminstanceoflabel."</p>";
-				$strwikidataeverything=f_wikidataallpropertiesv2($struilang,$strdeathwikidataid,", ");
-				echo $strwikidataeverything;
+				echo "<p><strong><a href=\"".$strpropertyurl."\">".get_movie_string('lib_wikidata_type')."</a>:</strong> ".f_apiwikidatatypelabel($arrwikidata)."</p>";
+				echo f_apiwikidatablock($arrwikidata,$struilang,", ");
 
 				echo f_moviesectionopen("wikipedia","📖",get_movie_string('lib_wikipedia_section'));
-				$strwikipediacontent=f_wikipediallsections($struilang,$strdeathwikidataid,$strsep=", ");
-				echo $strwikipediacontent;
+				echo f_apiwikipediablock(f_apiget("/wikipedia/".$strdeathwikidataid,array("ui_language"=>$struilang)),$struilang,f_apiwikipediastrings());
 			}
 
-			$lngpersoncount = 0;
-			$strsqlpersonscount = "SELECT COUNT(DISTINCT J.ID_PERSON) AS COMPTE FROM T_WC_T2S_PERSON_DEATH J WHERE J.ID_DEATH = ".f_longtosql($lngdeathid);
-			$resultpersonscount = f_sqlselect($strsqlpersonscount);
-			if ($resultpersonscount) {
-				if ($rtempcnt = f_sqlresultfetcharray($resultpersonscount)) {
-					$lngpersoncount = f_stringtolong($rtempcnt['COMPTE']);
-				}
-				f_sqlfreeresult($resultpersonscount);
-			}
-			echo f_moviesectionopen("persons","👥",get_movie_string('lib_persons_section').": ".$lngpersoncount." ".get_movie_string('lib_person_item'),1);
+			echo f_moviesectionopen("persons","👥",get_movie_string('lib_persons_section').": ".f_apicollectiontotal($rstemp,"persons")." ".get_movie_string('lib_person_item'),1);
 			echo "<table>";
-			$strsqlpersons = "SELECT P.ID_PERSON, P.NAME AS PERSON_NAME, P.BIOGRAPHY, P.BIRTHDAY, P.DEATHDAY, P.ID_IMDB, P.PROFILE_PATH, JP.MIN_DISPLAY_ORDER ";
-			$strsqlpersons .= "FROM ".$strsqlns."TMDB_PERSON P ";
-			$strsqlpersons .= "JOIN (SELECT ID_PERSON, MIN(DISPLAY_ORDER) AS MIN_DISPLAY_ORDER FROM T_WC_T2S_PERSON_DEATH WHERE ID_DEATH = ".f_longtosql($lngdeathid)." GROUP BY ID_PERSON) JP ";
-			$strsqlpersons .= "ON P.ID_PERSON = JP.ID_PERSON ";
-			$strsqlpersons .= "ORDER BY JP.MIN_DISPLAY_ORDER, P.NAME";
-			$resultpersons=f_sqlselect($strsqlpersons);
-			if ($resultpersons) {
-				while ($rtempperson=f_sqlresultfetcharray($resultpersons)) {
-					f_personlistdisplay($rtempperson['ID_PERSON'],$rtempperson['PERSON_NAME'],$rtempperson['BIOGRAPHY'],$rtempperson['BIRTHDAY'],$rtempperson['DEATHDAY'],$rtempperson['ID_IMDB'],$rtempperson['PROFILE_PATH'],3);
-				}
-				f_sqlfreeresult($resultpersons);
+			foreach (f_apicollectionall($strapipath,$arrapiquery,"persons",$rstemp) as $rstempperson) {
+				f_personlistdisplay($rstempperson['ID_PERSON'] ?? 0,(string)($rstempperson['PERSON_NAME'] ?? ''),(string)($rstempperson['BIOGRAPHY'] ?? ''),(string)($rstempperson['BIRTHDAY'] ?? ''),(string)($rstempperson['DEATHDAY'] ?? ''),(string)($rstempperson['ID_IMDB'] ?? ''),(string)($rstempperson['PROFILE_PATH'] ?? ''),3);
 			}
 			echo "</table>";
 			echo f_moviesectionclose();
@@ -107,6 +87,11 @@ if ($intdbavailable) {
 			echo f_movieanchorbar();
 			echo $strfichebody;
 			f_footerdisplay();
+		} elseif ($inthttpcode!=404) {
+			//The API did not answer, or not with a record: say so, not "not found".
+			$strmessage=get_movie_string('lib_api_not_available');
+			f_headerdisplay($strmessage);
+			echo "<h1>".$strmessage."</h1>";
 		} else {
 			f_headerdisplay("Death Not Found");
 			echo "<h1>Death not found.</h1>";
@@ -115,9 +100,5 @@ if ($intdbavailable) {
 		f_headerdisplay("Invalid ID");
 		echo "<h1>Invalid death ID.</h1>";
 	}
-} else {
-	$strmessage=get_movie_string('lib_db_not_available');
-	f_headerdisplay($strmessage);
-	echo "<h1>".$strmessage."</h1>";
 }
 ?>
