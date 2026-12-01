@@ -216,6 +216,8 @@ The web server serves a demo prefix like any public one: an alias to `html/app/`
 There is no framework and nothing to install. The tests are plain PHP scripts, run from the repository root, that need neither a database nor a web server nor the network. Each one exits with 0 when every check passes and 1 otherwise.
 
 ```bash
+php test/api-blocks-test.php
+php test/api-client-test.php
 php test/api-version-test.php
 php test/award-format-test.php
 php test/reception-format-test.php
@@ -235,6 +237,8 @@ php test/work-properties-format-test.php
 
 | Script | Covers |
 |---|---|
+| `api-blocks-test.php` | `lib/api-blocks.inc.php`: the Wikidata and Wikipedia blocks of a record page, drawn from the answers of the API |
+| `api-client-test.php` | `lib/api-client.inc.php`: the URL of an API call, the reading of an answer, the paging of a long list |
 | `api-version-test.php` | `lib/api-version.inc.php`: the version read from the API and its file cache |
 | `award-format-test.php` | `lib/award-format.inc.php`: the wins of an award turned into text, with their years and, for a person, the movie or series each was won for |
 | `reception-format-test.php` | `lib/reception-format.inc.php`: the reception labels of a movie turned into one line of links with their detail, the block of quoted sentences that opens on tap, and the audience grade check |

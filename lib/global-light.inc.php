@@ -262,7 +262,12 @@ $strtmdbcollectionimagespathbaseurl="https://media.themoviedb.org/t/p/w130_and_h
 
 
 $dbformat="M";
-if ($dbhost!="" && $dbuser!="") {
+//A page that reads all its data from the API sets $intapionly=true before it includes this file:
+//no connection is then opened for it, and $intdbavailable is false. A private request still
+//connects, because the plugins loaded for it may query the database from a hook of the page.
+if (!empty($intapionly) && !f_privatemoderequest()) {
+	$intdbavailable=false;
+} elseif ($dbhost!="" && $dbuser!="") {
 	//MySQL host and username are known, so we can connect to the database
 	$conn=f_mysqlconnect("$dbhost","$dbuser","$dbpwd");
 	if (f_mysqlerrno())
@@ -4024,6 +4029,8 @@ function f_movietext2sqlsearch($strsearch, $strquestionhashed="", $lngpage=1, $s
 
 include_once(__DIR__."/api-version.inc.php");
 include_once(__DIR__."/wikipedia-md.inc.php");
+include_once(__DIR__."/api-client.inc.php");
+include_once(__DIR__."/api-blocks.inc.php");
 
 function f_text2sqlapiversion($strcolor) {
 	//Purpose: Running version of one Text2SQL API colour, read from GET /
@@ -4412,7 +4419,13 @@ function f_footerdisplay() {
 	
 	if ($struilangalt!="") {
 		//echo $struilangalt;
-		$strtext=get_movie_string('lib_footer_lang_switch')." ".f_tmdboriginallanguagetranslate($struilangalt, $struilang);
+		//The name of the other language comes from the labels: the footer is on every page, and a
+		//page that reads its data from the API has no database to ask.
+		$strlangname=get_movie_string('lib_lang_name_'.$struilangalt);
+		if ($strlangname=='lib_lang_name_'.$struilangalt) {
+			$strlangname=f_tmdboriginallanguagetranslate($struilangalt, $struilang);
+		}
+		$strtext=get_movie_string('lib_footer_lang_switch')." ".$strlangname;
 		echo "<p>";
 		echo "<a name=\"footer\" id=\"footer\" href=\"".$struilangalturl."\">";
 		echo "<img src=\"images/lang-".$struilangalt.".png\" width=\"31\" height=\"16\" alt=\"".$strtext."\" title=\"".$strtext."\">&nbsp;";
@@ -4885,68 +4898,8 @@ function f_wikidataitemlabel_v2($stritemidwikidata,$struilang) {
 	return $arrresult;
 }
 
-function f_wikidataformattimevalue_v2($strraw,$intyear,$intmonth,$intday,$intprecision,$struilang) {
-	// Format a Wikidata time value (precision codes: 11=day, 10=month, 9=year,
-	// 8=decade, 7=century, 6=millennium). Falls back to the raw value when the
-	// structured fields are missing.
-	$strraw=trim((string)$strraw);
-	$intyear=intval($intyear);
-	$intmonth=intval($intmonth);
-	$intday=intval($intday);
-	$intprecision=intval($intprecision);
-
-	if ($intyear==0 && $strraw!="") {
-		if (preg_match('/^([+-]?)0*(\d+)-(\d{1,2})-(\d{1,2})T/',$strraw,$arrmatch)) {
-			$intsign=($arrmatch[1]==="-")?-1:1;
-			$intyear=$intsign*intval($arrmatch[2]);
-			$intmonth=intval($arrmatch[3]);
-			$intday=intval($arrmatch[4]);
-		}
-	}
-	if ($intyear==0 && $strraw=="") {
-		return "";
-	}
-	if ($intyear==0) {
-		return $strraw;
-	}
-	$intprec=($intprecision>0)?$intprecision:11;
-
-	$arrmonthsfr=array("janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre");
-	$arrmonthsen=array("January","February","March","April","May","June","July","August","September","October","November","December");
-	$arrmonths=($struilang=="fr")?$arrmonthsfr:$arrmonthsen;
-
-	if ($intprec>=11 && $intmonth>=1 && $intmonth<=12 && $intday>=1) {
-		$strmonth=$arrmonths[$intmonth-1];
-		if ($struilang=="fr") {
-			return $intday." ".$strmonth." ".$intyear;
-		}
-		return $strmonth." ".$intday.", ".$intyear;
-	}
-	if ($intprec>=10 && $intmonth>=1 && $intmonth<=12) {
-		return $arrmonths[$intmonth-1]." ".$intyear;
-	}
-	if ($intprec>=9) {
-		return strval($intyear);
-	}
-	if ($intprec==8) {
-		return strval($intyear)."s";
-	}
-	if ($intprec==7) {
-		// century
-		if ($intyear>0) {
-			return strval(intval(($intyear-1)/100)+1)."th century";
-		}
-		return strval(intval((abs($intyear)-1)/100)+1)."th century BC";
-	}
-	if ($intprec==6) {
-		// millennium
-		if ($intyear>0) {
-			return strval(intval(($intyear-1)/1000)+1)."th millennium";
-		}
-		return strval(intval((abs($intyear)-1)/1000)+1)."th millennium BC";
-	}
-	return strval($intyear);
-}
+//f_wikidataformattimevalue_v2() lives in lib/api-blocks.inc.php, with the blocks drawn from the
+//API: it needs no database, and is tested there.
 
 function f_wikidataformatqualifiers_v2($arrqualifiers,$struilang) {
 	// Format the qualifier rows attached to a single statement.

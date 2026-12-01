@@ -222,6 +222,9 @@ $movie_strings = [
         
         // Database Status
         'lib_db_not_available' => 'Database is NOT available',
+        'lib_api_not_available' => 'The data service is NOT available',
+        'lib_lang_name_en' => 'English',
+        'lib_lang_name_fr' => 'French',
         
         // Common Labels
         'lib_yes' => 'Yes',
@@ -946,6 +949,9 @@ $movie_strings = [
         
         // Database Status
         'lib_db_not_available' => 'La base de données n\'est PAS disponible',
+        'lib_api_not_available' => 'Le service de données n\'est PAS disponible',
+        'lib_lang_name_en' => 'anglais',
+        'lib_lang_name_fr' => 'français',
         
         // Common Labels
         'lib_yes' => 'Oui',
