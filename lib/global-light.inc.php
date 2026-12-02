@@ -5362,11 +5362,21 @@ function f_wikidatamediasection_v2($struilang,$stritemidwikidata,$strheadinglabe
 		}
 		f_sqlfreeresult($result);
 	}
-	if (count($arrresources)==0) {
+	return f_wikidatamediarender($arrresources,$strheadinglabel);
+}
+
+function f_wikidatamediarender($arrresources,$strheadinglabel="Media") {
+	// Renders the HTML block of the media resources of an entity, whoever read them (the
+	// database, or the API for a page that opens no connection).
+	// $arrresources: one entry per resource, with "platform", "kind", "identifier", "title",
+	//   "ext" and "urls" (URL type => URL), in the order they are to be shown.
+	// Returns an empty string when there is no resource to show: no <h2> appears.
+	$strresult="";
+	if (!is_array($arrresources) || count($arrresources)==0) {
 		return $strresult;
 	}
 
-	// Step 2: bucket resources by render group.
+	// Bucket resources by render group.
 	$arrgroups=array(
 		"youtube"          => array(),
 		"commons_video"    => array(),

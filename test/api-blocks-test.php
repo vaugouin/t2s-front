@@ -173,6 +173,24 @@ f_checkcontains("French quotes",f_apiwikipediablock($arrwikipedia,"fr",$arrstrin
 f_check("no article, no mention: nothing",f_apiwikipediablock(array("sections"=>array(),"links"=>array(),"page"=>null,"mentions"=>array("forward"=>array(),"backward"=>array())),"en",$arrstrings),"");
 f_check("no answer: nothing",f_apiwikipediablock(null,"en",$arrstrings),"");
 
+//Media block: the resources of the API are handed to the renderer in the shape it reads.
+//The renderer lives with the pages; a stand-in records what it receives.
+$arrmediareceived=null;
+function f_wikidatamediarender($arrresources,$strheadinglabel="Media") {
+	global $arrmediareceived;
+	$arrmediareceived=array($arrresources,$strheadinglabel);
+	return count($arrresources)." resource(s)";
+}
+$arrmediaanswer=array("media_resources"=>array(
+	array("id"=>7,"platform"=>"youtube","kind"=>"video","identifier"=>"abc","title"=>"","extension"=>"","property"=>"P1651","property_label"=>"YouTube video ID","urls"=>array("embed"=>"https://e/abc")),
+	array("id"=>9,"platform"=>"commons","kind"=>"image","identifier"=>"Logo.svg","title"=>" Logo ","extension"=>"SVG"),
+));
+f_check("media: one entry per resource",f_apiwikidatamediasection($arrmediaanswer,"Medias"),"2 resource(s)");
+f_check("media: heading passed on",$arrmediareceived[1],"Medias");
+f_check("media: shape of a resource",$arrmediareceived[0][0],array("platform"=>"youtube","kind"=>"video","identifier"=>"abc","title"=>"","ext"=>"","id_property"=>"P1651","property_label"=>"YouTube video ID","urls"=>array("embed"=>"https://e/abc")));
+f_check("media: missing fields are empty, extension in lower case",$arrmediareceived[0][1],array("platform"=>"commons","kind"=>"image","identifier"=>"Logo.svg","title"=>"Logo","ext"=>"svg","id_property"=>"","property_label"=>"","urls"=>array()));
+f_check("media: no answer, no resource",f_apiwikidatamediasection(null),"0 resource(s)");
+
 echo "\n".$lngchecks." checks, ".$lngfailures." failure(s)\n";
 exit($lngfailures>0 ? 1 : 0);
 ?>

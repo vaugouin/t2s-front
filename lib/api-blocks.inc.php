@@ -295,6 +295,28 @@ function f_apiwikidatablock($arrdata,$struilang,$strsep=", ") {
 	return $strresult;
 }
 
+function f_apiwikidatamediasection($arrdata,$strheadinglabel="Media") {
+	//Purpose: The media block of an entity (videos, audio, images, documents) from the answer
+	//         of the API's Wikidata call, drawn by the same renderer as the pages on the database
+	//Params:	$arrdata: the answer of /wikidata/{qid}, whose media_resources lists the resources
+	//			$strheadinglabel: heading of the block
+	//Returns: HTML of the block, "" when the item has no media resource or the API did not answer
+	$arrresources=array();
+	foreach ((is_array($arrdata) && isset($arrdata['media_resources']) && is_array($arrdata['media_resources'])) ? $arrdata['media_resources'] : array() as $arrmedia) {
+		$arrresources[]=array(
+			"platform"=>trim((string)($arrmedia['platform'] ?? '')),
+			"kind"=>trim((string)($arrmedia['kind'] ?? '')),
+			"identifier"=>trim((string)($arrmedia['identifier'] ?? '')),
+			"title"=>trim((string)($arrmedia['title'] ?? '')),
+			"ext"=>strtolower(trim((string)($arrmedia['extension'] ?? ''))),
+			"id_property"=>trim((string)($arrmedia['property'] ?? '')),
+			"property_label"=>trim((string)($arrmedia['property_label'] ?? '')),
+			"urls"=>(isset($arrmedia['urls']) && is_array($arrmedia['urls'])) ? $arrmedia['urls'] : array(),
+		);
+	}
+	return f_wikidatamediarender($arrresources,$strheadinglabel);
+}
+
 function f_apiwikidatatypelabel($arrdata) {
 	//Purpose: Label of the main class of a record ("film", "movement in cinema")
 	//Params:	$arrdata: Decoded answer of GET /wikidata/{qid}, or null

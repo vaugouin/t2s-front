@@ -2,83 +2,51 @@
 ini_set('memory_limit', -1);
 ini_set('max_execution_time',-1);
 
+//This page reads all its data from the API: no database connection is opened for it.
+$intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 include_once(__DIR__."/movie-sections.inc.php");
 
-if ($intdbavailable) {
-	//Database is available
-	$lngcompanyid=f_stringtolong(f_request2("companyid"));
+{
+	$lngcompanyid=f_apirequestlong("companyid");
+	$inthttpcode=404;
 	$intcompanyfound=false;
-	
+
 	if ($lngcompanyid>0) {
-		//Read company data from the MySQL database
-		//if ($struilang!="en") {
-		//	$strcompaniestable=$strsqlns."TMDB_COMPANY_LANG";
-		//} else {
-		$strcompaniestable=$strsqlns."TMDB_COMPANY";
-		//}
+		//The record and its two lists come in one call, in the language of the page: the titles,
+		//the overviews and the posters are then the localized ones, with the English ones where
+		//no translation exists. Each list holds the 1000 most popular titles of the company, with
+		//what a full card shows (original title, overview, genres); the heading counts them all.
+		$strapipath="/companies/".$lngcompanyid;
+		$arrapiquery=array("ui_language"=>$struilang,"sort"=>"popularity","row_detail"=>"card","rows_per_page"=>1000);
+		$rstemp=f_apiget($strapipath,$arrapiquery,$inthttpcode,$strapierror);
 		$strcompanyidwikidata="";
-		$strsqlcompany="SELECT * FROM ".$strcompaniestable." WHERE ID_COMPANY = ".f_longtosql($lngcompanyid)." ";
-		$resultcompany=f_sqlselect($strsqlcompany);
-		if ($resultcompany) {
-			if ($rstempcompany=f_sqlresultfetcharray($resultcompany)) {
-				$intcompanyfound=true;
-				$strcompanyname=trim($rstempcompany['NAME']);
-				$strcompanydesc=trim($rstempcompany['DESCRIPTION']);
-				$strcompanylogopath=trim($rstempcompany['LOGO_PATH']);
-				$strcompanyheadquarters=trim($rstempcompany['HEADQUARTERS']);
-				$strcompanyorigcountry=trim($rstempcompany['ORIGIN_COUNTRY']);
-				$strcompanyidwikidata=isset($rstempcompany['ID_WIKIDATA']) ? trim($rstempcompany['ID_WIKIDATA']) : '';
-				$lngcompanyparentid=f_stringtolong($rstempcompany['ID_PARENT']);
-				$strcompanytimcreditscompleted=$rstempcompany['TIM_CREDITS_COMPLETED'];
-				if ($lngcompanyparentid>0) {
-					$strsqlcompanyparent="SELECT * FROM ".$strsqlns."TMDB_COMPANY ";
-					$strsqlcompanyparent.="WHERE ID_COMPANY = ".f_longtosql($lngcompanyparentid);
-					$resultcompanyparent=f_sqlselect($strsqlcompanyparent);
-					if ($resultcompanyparent) {
-						if ($rstempcompanyparent=f_sqlresultfetcharray($resultcompanyparent)) {
-							$strcompanyparentname=trim($rstempcompanyparent['NAME']);
-							$strcompanyparentdesc=trim($rstempcompanyparent['DESCRIPTION']);
-							$strcompanyparentheadquarters=trim($rstempcompanyparent['HEADQUARTERS']);
-							$strcompanyparentorigcountry=trim($rstempcompanyparent['ORIGIN_COUNTRY']);
-							$lngcompanyparentparentid=f_stringtolong($rstempcompanyparent['ID_PARENT']);
-							$strcompanyparenturl="company.php?companyid=".$lngcompanyparentid;
-						}
-						f_sqlfreeresult($resultcompanyparent);
-					}
-				}
-			}
-			f_sqlfreeresult($resultcompany);
+		if (is_array($rstemp)) {
+			$intcompanyfound=true;
+			$strcompanyname=trim((string)($rstemp['COMPANY_NAME'] ?? ''));
+			$strcompanydesc=trim((string)($rstemp['DESCRIPTION'] ?? ''));
+			$strcompanylogopath=trim((string)($rstemp['LOGO_PATH'] ?? ''));
+			$strcompanyheadquarters=trim((string)($rstemp['HEADQUARTERS'] ?? ''));
+			$strcompanyorigcountry=trim((string)($rstemp['ORIGIN_COUNTRY'] ?? ''));
+			$strcompanyidwikidata=trim((string)($rstemp['ID_WIKIDATA'] ?? ''));
+			$lngcompanyparentid=(int)($rstemp['ID_PARENT'] ?? 0);
+			$strcompanyparentname=trim((string)($rstemp['PARENT_NAME'] ?? ''));
+			$strcompanyparenturl="company.php?companyid=".$lngcompanyparentid;
+			//Date the record was completed from its source; the date of its last refresh on a
+			//database that does not hold the completion date yet
+			$strcompanytimcreditscompleted=f_apitimestamp($rstemp['TIM_CREDITS_COMPLETED'] ?? ($rstemp['data_freshness']['tmdb_updated_at'] ?? ''));
 		}
-		
+
 		if ($intcompanyfound) {
-			//Company record found in the database
-			$lngmoviecount=0;
-			$strsqlcompany="SELECT COUNT(T_WC_TMDB_MOVIE_COMPANY.ID_MOVIE) AS COMPTE FROM T_WC_TMDB_MOVIE_COMPANY
-INNER JOIN T_WC_TMDB_MOVIE ON T_WC_TMDB_MOVIE_COMPANY.ID_MOVIE = T_WC_TMDB_MOVIE.ID_MOVIE
-WHERE T_WC_TMDB_MOVIE_COMPANY.ID_COMPANY = ".f_longtosql($lngcompanyid)."
-";
-			$resultcompany=f_sqlselect($strsqlcompany);
-			if ($resultcompany) {
-				if ($rstempcompany=f_sqlresultfetcharray($resultcompany)) {
-					$lngmoviecount=$rstempcompany["COMPTE"];
-				}
-				f_sqlfreeresult($resultcompany);
-			}
-			$lngseriecount=0;
-			$strsqlseriecount="SELECT COUNT(DISTINCT T_WC_TMDB_SERIE_COMPANY.ID_SERIE) AS COMPTE FROM T_WC_TMDB_SERIE_COMPANY ";
-			$strsqlseriecount.="INNER JOIN T_WC_TMDB_SERIE ON T_WC_TMDB_SERIE_COMPANY.ID_SERIE = T_WC_TMDB_SERIE.ID_SERIE ";
-			$strsqlseriecount.="WHERE T_WC_TMDB_SERIE_COMPANY.ID_COMPANY = ".f_longtosql($lngcompanyid)." ";
-			$resultseriecount=f_sqlselect($strsqlseriecount);
-			if ($resultseriecount) {
-				if ($rstempseriecount=f_sqlresultfetcharray($resultseriecount)) {
-					$lngseriecount=$rstempseriecount["COMPTE"];
-				}
-				f_sqlfreeresult($resultseriecount);
-			}
+			$lngmoviecount=f_apicollectiontotal($rstemp,"movies");
+			$lngseriecount=f_apicollectiontotal($rstemp,"series");
 			//Display company data
-			$strcompanysyntheticimagepath=f_getsyntheticimagepath("company",$lngcompanyid);
+			//Generated 2:3 card of the company; the API gives its path under the shared image root
+			$strcompanysyntheticimagepath=trim((string)($rstemp['SYNTHETIC_IMAGE_PATH'] ?? ''));
+			if ($strcompanysyntheticimagepath!="") {
+				$strcompanysyntheticimagepath="/".$strcompanysyntheticimagepath;
+			}
 			//Social preview: same image as the page shows, synthetic card first then the TMDb logo
 			$arrsocialcompany=array();
 			$arrsocialcompany['description']=$strcompanydesc;
@@ -93,7 +61,7 @@ WHERE T_WC_TMDB_MOVIE_COMPANY.ID_COMPANY = ".f_longtosql($lngcompanyid)."
 			f_headerdisplay($strcompanyname,"",$arrsocialcompany);
 			echo "<h1>".get_movie_string('lib_company_name')." : ".$strcompanyname." ".": ".$lngmoviecount." ".get_movie_string('lib_movie_item').", ".$lngseriecount." ".get_movie_string('lib_serie_item')."</h1>";
 			if ($strcompanysyntheticimagepath!="") {
-				//Padded 2:3 logo card produced by the synthetic-images repo (decision #7)
+				//Padded 2:3 logo card
 				echo "<p>";
 				echo "<a href=\"".f_htmlattr($strcompanysyntheticimagepath)."\" target=\"_blank\" rel=\"noreferrer\">";
 				echo "<img src=\"".f_htmlattr($strcompanysyntheticimagepath)."\" alt=\"".f_htmlattr($strcompanyname)."\" title=\"".f_htmlattr($strcompanyname)."\" width=\"300\" />";
@@ -129,7 +97,7 @@ WHERE T_WC_TMDB_MOVIE_COMPANY.ID_COMPANY = ".f_longtosql($lngcompanyid)."
 			echo "</p>";
 			//Hook entity.status: lines of the plugins under the record status
 			echo f_pluginhtml("entity.status",array("type"=>"company","id"=>$lngcompanyid));
-			if ($lngcompanyparentid>0) {
+			if ($lngcompanyparentid>0 && $strcompanyparentname!="") {
 				echo "<p><strong>".get_movie_string('lib_parent_company')."</strong>: <a href=\"".$strcompanyparenturl."\">".$strcompanyparentname."</a></p>";
 			}
 			if ($strcompanyidwikidata!="") {
@@ -138,178 +106,46 @@ WHERE T_WC_TMDB_MOVIE_COMPANY.ID_COMPANY = ".f_longtosql($lngcompanyid)."
 				echo "<a href=\"".$strcompanywikidataurl."\" target=\"_blank\" rel=\"noreferrer\">".$strcompanyidwikidata."</a>";
 				echo " <a href=\"".$strcompanywikidataurl."\" target=\"_blank\" rel=\"noreferrer\"><img src=\"/images/Wikidata-logo.svg.png\" width=\"28\" height=\"16\" alt=\"Wikidata\" title=\"Wikidata\"></a>";
 				echo "</p>";
-				echo f_wikidatamediasection_v2($struilang,$strcompanyidwikidata);
+				//The media resources and the statements of the item come in one call, its article in
+				//another, both in the language of the page.
+				$arrwikidata=f_apiget("/wikidata/".$strcompanyidwikidata,array("ui_language"=>$struilang));
+				echo f_apiwikidatamediasection($arrwikidata);
 				echo f_moviesectionopen("wikidata","🧬",get_movie_string('lib_movie_section_wikidata'));
-				echo "<p>".f_wikidataallpropertiesv2($struilang,$strcompanyidwikidata,", ")."</p>";
+				echo f_apiwikidatablock($arrwikidata,$struilang,", ");
 				echo f_moviesectionopen("wikipedia","📖",get_movie_string('lib_wikipedia_section'));
-				echo f_wikipediallsections($struilang,$strcompanyidwikidata,", ");
+				echo f_apiwikipediablock(f_apiget("/wikipedia/".$strcompanyidwikidata,array("ui_language"=>$struilang)),$struilang,f_apiwikipediastrings());
 			}
-			
+
 			$intchildfound=false;
-			$strsqlcompanychildren="SELECT * FROM ".$strsqlns."TMDB_COMPANY ";
-			$strsqlcompanychildren.="WHERE ID_PARENT = ".f_longtosql($lngcompanyid)." ";
-			$strsqlcompanychildren.="ORDER BY ID_COMPANY ";
-			$resultcompanychildren=f_sqlselect($strsqlcompanychildren);
-			if ($resultcompanychildren) {
-				while ($rstempcompanychild=f_sqlresultfetcharray($resultcompanychildren)) {
-					if (!$intchildfound) {
-						$intchildfound=true;
-						echo f_moviesectionopen("children","🏢",get_movie_string('lib_child_companies'));
-					}
-					$lngcompanychildid=f_stringtolong($rstempcompanychild['ID_COMPANY']);
-					$strcompanychildname=trim($rstempcompanychild['NAME']);
-					$strcompanychilddesc=trim($rstempcompanychild['DESCRIPTION']);
-					$strcompanychildheadquarters=trim($rstempcompanychild['HEADQUARTERS']);
-					$strcompanychildorigcountry=trim($rstempcompanychild['ORIGIN_COUNTRY']);
-					$strcompanychildurl="company.php?companyid=".$lngcompanychildid;
-					
-					echo "<p><a href=\"".$strcompanychildurl."\">"."".$strcompanychildname."</a></p>";
-					if ($strcompanychilddesc!="") {
-						echo "<p>".$strcompanychilddesc."</p>";
-					}
-					if ($strcompanychildheadquarters!="") {
-						echo "<p>".$strcompanychildheadquarters."</p>";
-					}
+			foreach ((is_array($rstemp['children'] ?? null) ? $rstemp['children'] : array()) as $rstempcompanychild) {
+				if (!$intchildfound) {
+					$intchildfound=true;
+					echo f_moviesectionopen("children","🏢",get_movie_string('lib_child_companies'));
 				}
-				f_sqlfreeresult($resultcompanychildren);
+				$strcompanychilddesc=trim((string)($rstempcompanychild['DESCRIPTION'] ?? ''));
+				$strcompanychildheadquarters=trim((string)($rstempcompanychild['HEADQUARTERS'] ?? ''));
+				echo "<p><a href=\"company.php?companyid=".(int)($rstempcompanychild['ID_COMPANY'] ?? 0)."\">".trim((string)($rstempcompanychild['COMPANY_NAME'] ?? ''))."</a></p>";
+				if ($strcompanychilddesc!="") {
+					echo "<p>".$strcompanychilddesc."</p>";
+				}
+				if ($strcompanychildheadquarters!="") {
+					echo "<p>".$strcompanychildheadquarters."</p>";
+				}
 			}
-			
-			
+
 			echo f_moviesectionopen("movies","🎬",get_movie_string('lib_movies_section'),1);
-			$strsqlmovielist="";
-			$strsqlmovielist.="SELECT T_WC_TMDB_MOVIE_COMPANY.ID_MOVIE, ";
-			$strsqlmovielist.="T_WC_TMDB_MOVIE.TITLE, ";
-			$strsqlmovielist.="T_WC_TMDB_MOVIE.ORIGINAL_TITLE, ";
-			$strsqlmovielist.="T_WC_TMDB_MOVIE.DAT_RELEASE, ";
-			$strsqlmovielist.="T_WC_TMDB_MOVIE.ID_IMDB, ";
-			$strsqlmovielist.="T_WC_TMDB_MOVIE.OVERVIEW, ";
-			$strsqlmovielist.="T_WC_TMDB_MOVIE.POSTER_PATH, ";
-			$strsqlmovielist.="T_WC_TMDB_MOVIE.GENRES, ";
-			if ($struilang!="en") {
-				$strsqlmovielist.="T_WC_TMDB_MOVIE_LANG.TITLE AS TITLE_LANG, ";
-				$strsqlmovielist.="T_WC_TMDB_MOVIE_LANG.OVERVIEW AS OVERVIEW_LANG, ";
-				$strsqlmovielist.="T_WC_TMDB_MOVIE_LANG.POSTER_PATH AS POSTER_PATH_LANG, ";
-			}
-			$strsqlmovielist.="T_WC_IMDB_MOVIE_RATING_IMPORT.averageRating, T_WC_IMDB_MOVIE_RATING_IMPORT.numVotes ";
-			$strsqlmovielist.="FROM T_WC_TMDB_MOVIE_COMPANY ";
-			$strsqlmovielist.="INNER JOIN T_WC_TMDB_MOVIE ON T_WC_TMDB_MOVIE_COMPANY.ID_MOVIE = T_WC_TMDB_MOVIE.ID_MOVIE ";
-			$strsqlmovielist.="LEFT JOIN T_WC_IMDB_MOVIE_RATING_IMPORT ON T_WC_TMDB_MOVIE.ID_IMDB = T_WC_IMDB_MOVIE_RATING_IMPORT.tconst ";
-			if ($struilang!="en") {
-				$strsqlmovielist.="LEFT JOIN T_WC_TMDB_MOVIE_LANG ON T_WC_TMDB_MOVIE_COMPANY.ID_MOVIE = T_WC_TMDB_MOVIE_LANG.ID_MOVIE ";
-			}
-			$strsqlmovielist.="WHERE T_WC_TMDB_MOVIE_COMPANY.ID_COMPANY = ".f_longtosql($lngcompanyid)." ";
-			if ($struilang!="en") {
-				$strsqlmovielist.="AND T_WC_TMDB_MOVIE_LANG.LANG = ".f_stringtosql($struilang)." ";
-			}
-			$strsqlmovielist.="ORDER BY T_WC_TMDB_MOVIE.POPULARITY DESC ";
-			$strsqlmovielist.="LIMIT 1000 ";
-			if ($intdebug) {
-				echo "<br />".$strsqlmovielist;
-			}
-			$intlistmoviefound=false;
-			$lngdisplayorder=0;
 			echo "<table>";
-			$resultmovielist=f_sqlselect($strsqlmovielist);
-			if ($resultmovielist) {
-				while ($rstempmovielist=f_sqlresultfetcharray($resultmovielist)) {
-					$intlistmoviefound=true;
-					
-					$strmovietitle=$rstempmovielist['TITLE'];
-					$strmovieoriginaltitle=$rstempmovielist['ORIGINAL_TITLE'];
-					$strmoviereleasedate=$rstempmovielist['DAT_RELEASE'];
-					$lngmovieid=f_stringtolong($rstempmovielist['ID_MOVIE']);
-					$strmovieidimdb=trim($rstempmovielist['ID_IMDB']);
-					$strmovieoverview=trim($rstempmovielist['OVERVIEW']);
-					$strmovieposterpath=$rstempmovielist['POSTER_PATH'];
-					$strmoviecompanies=$rstempmovielist['GENRES'];
-					$dblaveragerating=$rstempmovielist['averageRating'];
-					$lngimdbvotes=$rstempmovielist['numVotes'];
-					if ($struilang!="en") {
-						$strmovietitlelang="";
-						$strmovieoverviewlang="";
-						$strmovieposterpathlang="";
-						$strmovietitlelang=$rstempmovielist['TITLE_LANG'];
-						$strmovieoverviewlang=trim($rstempmovielist['OVERVIEW_LANG']);
-						$strmovieposterpathlang=$rstempmovielist['POSTER_PATH_LANG'];
-						if ($strmovietitlelang!="") {
-							$strmovietitle=$strmovietitlelang;
-						}
-						if ($strmovieoverviewlang!="") {
-							$strmovieoverview=$strmovieoverviewlang;
-						}
-						if ($strmovieposterpathlang!="") {
-							$strmovieposterpath=$strmovieposterpathlang;
-						}
-					}
-					$lngdisplayorder++;
-					f_movielistdisplay($lngmovieid,$strmovietitle,$strmovieoriginaltitle,"",$strmoviereleasedate,$strmovieidimdb,$dblaveragerating,$strmovieoverview,$strmovieposterpath,$strmoviecompanies,3,0,"float",$lngimdbvotes);
-				}
-				f_sqlfreeresult($resultmovielist);
+			foreach ((is_array($rstemp['movies'] ?? null) ? $rstemp['movies'] : array()) as $rstempmovielist) {
+				f_movielistdisplay((int)($rstempmovielist['ID_MOVIE'] ?? 0),(string)($rstempmovielist['MOVIE_TITLE'] ?? ''),(string)($rstempmovielist['ORIGINAL_TITLE'] ?? ''),"",(string)($rstempmovielist['DAT_RELEASE'] ?? ''),trim((string)($rstempmovielist['ID_IMDB'] ?? '')),$rstempmovielist['IMDB_RATING'] ?? '',trim((string)($rstempmovielist['OVERVIEW'] ?? '')),(string)($rstempmovielist['POSTER_PATH'] ?? ''),(string)($rstempmovielist['GENRES'] ?? ''),3,0,"float",$rstempmovielist['IMDB_VOTES'] ?? 0);
 			}
 			echo "</table>";
-
-			// ── Series ────────────────────────────────────────────────────────────
 			echo f_moviesectionopen("series","📺",get_movie_string('lib_series_section'),1);
-			$strsqlserielist="";
-			$strsqlserielist.="SELECT T_WC_TMDB_SERIE_COMPANY.ID_SERIE, ";
-			$strsqlserielist.="T_WC_TMDB_SERIE.TITLE, ";
-			$strsqlserielist.="T_WC_TMDB_SERIE.ORIGINAL_TITLE, ";
-			$strsqlserielist.="T_WC_TMDB_SERIE.DAT_FIRST_AIR, ";
-			$strsqlserielist.="T_WC_TMDB_SERIE.DAT_LAST_AIR, ";
-			$strsqlserielist.="T_WC_TMDB_SERIE.ID_IMDB, ";
-			$strsqlserielist.="T_WC_TMDB_SERIE.OVERVIEW, ";
-			$strsqlserielist.="T_WC_TMDB_SERIE.POSTER_PATH, ";
-			$strsqlserielist.="T_WC_TMDB_SERIE.GENRES, ";
-			if ($struilang!="en") {
-				$strsqlserielist.="T_WC_TMDB_SERIE_LANG.TITLE AS TITLE_LANG, ";
-				$strsqlserielist.="T_WC_TMDB_SERIE_LANG.OVERVIEW AS OVERVIEW_LANG, ";
-				$strsqlserielist.="T_WC_TMDB_SERIE_LANG.POSTER_PATH AS POSTER_PATH_LANG, ";
-			}
-			$strsqlserielist.="T_WC_IMDB_MOVIE_RATING_IMPORT.averageRating, T_WC_IMDB_MOVIE_RATING_IMPORT.numVotes ";
-			$strsqlserielist.="FROM T_WC_TMDB_SERIE_COMPANY ";
-			$strsqlserielist.="INNER JOIN T_WC_TMDB_SERIE ON T_WC_TMDB_SERIE_COMPANY.ID_SERIE = T_WC_TMDB_SERIE.ID_SERIE ";
-			$strsqlserielist.="LEFT JOIN T_WC_IMDB_MOVIE_RATING_IMPORT ON T_WC_TMDB_SERIE.ID_IMDB = T_WC_IMDB_MOVIE_RATING_IMPORT.tconst ";
-			if ($struilang!="en") {
-				$strsqlserielist.="LEFT JOIN T_WC_TMDB_SERIE_LANG ON T_WC_TMDB_SERIE_COMPANY.ID_SERIE = T_WC_TMDB_SERIE_LANG.ID_SERIE ";
-			}
-			$strsqlserielist.="WHERE T_WC_TMDB_SERIE_COMPANY.ID_COMPANY = ".f_longtosql($lngcompanyid)." ";
-			if ($struilang!="en") {
-				$strsqlserielist.="AND T_WC_TMDB_SERIE_LANG.LANG = ".f_stringtosql($struilang)." ";
-			}
-			$strsqlserielist.="ORDER BY T_WC_TMDB_SERIE.POPULARITY DESC ";
-			$strsqlserielist.="LIMIT 1000 ";
-			$lngdisplayorder=0;
 			echo "<table>";
-			$resultserielist=f_sqlselect($strsqlserielist);
-			if ($resultserielist) {
-				while ($rstempserielist=f_sqlresultfetcharray($resultserielist)) {
-					$strserietitle=$rstempserielist['TITLE'];
-					$strserieoriginaltitle=$rstempserielist['ORIGINAL_TITLE'];
-					$strseriereleasedate=$rstempserielist['DAT_FIRST_AIR'];
-					$strserielastairdate=$rstempserielist['DAT_LAST_AIR'];
-					$lngserieid=f_stringtolong($rstempserielist['ID_SERIE']);
-					$strserieidimdb=trim($rstempserielist['ID_IMDB']);
-					$strserieoverview=trim($rstempserielist['OVERVIEW']);
-					$strserieposterpath=$rstempserielist['POSTER_PATH'];
-					$strseriegenres=$rstempserielist['GENRES'];
-					$dblaveragerating=$rstempserielist['averageRating'];
-					$lngimdbvotes=$rstempserielist['numVotes'];
-					if ($struilang!="en") {
-						$strserietitlelang=$rstempserielist['TITLE_LANG'];
-						$strserieoverviewlang=trim($rstempserielist['OVERVIEW_LANG']);
-						$strserieposterpathlang=$rstempserielist['POSTER_PATH_LANG'];
-						if ($strserietitlelang!="") { $strserietitle=$strserietitlelang; }
-						if ($strserieoverviewlang!="") { $strserieoverview=$strserieoverviewlang; }
-						if ($strserieposterpathlang!="") { $strserieposterpath=$strserieposterpathlang; }
-					}
-					$lngdisplayorder++;
-					f_serielistdisplay($lngserieid,$strserietitle,$strserieoriginaltitle,"",$strseriereleasedate,$strserielastairdate,$strserieidimdb,$dblaveragerating,$strserieoverview,$strserieposterpath,$strseriegenres,3,0,"float",$lngimdbvotes);
-				}
-				f_sqlfreeresult($resultserielist);
+			foreach ((is_array($rstemp['series'] ?? null) ? $rstemp['series'] : array()) as $rstempserielist) {
+				f_serielistdisplay((int)($rstempserielist['ID_SERIE'] ?? 0),(string)($rstempserielist['SERIE_TITLE'] ?? ''),(string)($rstempserielist['ORIGINAL_TITLE'] ?? ''),"",(string)($rstempserielist['DAT_FIRST_AIR'] ?? ''),(string)($rstempserielist['DAT_LAST_AIR'] ?? ''),trim((string)($rstempserielist['ID_IMDB'] ?? '')),$rstempserielist['IMDB_RATING'] ?? '',trim((string)($rstempserielist['OVERVIEW'] ?? '')),(string)($rstempserielist['POSTER_PATH'] ?? ''),(string)($rstempserielist['GENRES'] ?? ''),3,0,"float",$rstempserielist['IMDB_VOTES'] ?? 0);
 			}
 			echo "</table>";
 			echo f_moviesectionclose();
-
 			//Hook page.beforefooter: blocks of the plugins at the end of the page
 			echo f_pluginhtml("page.beforefooter",array("page"=>"company"));
 			//The anchor bar is built from the sections seen: it goes before the buffered body
@@ -317,8 +153,13 @@ WHERE T_WC_TMDB_MOVIE_COMPANY.ID_COMPANY = ".f_longtosql($lngcompanyid)."
 			echo f_movieanchorbar();
 			echo $strfichebody;
 			f_footerdisplay();
+		} elseif ($inthttpcode!=404) {
+			//The API did not answer, or not with a record: say so, not "not found".
+			$strmessage=get_movie_string('lib_api_not_available');
+			f_headerdisplay($strmessage);
+			echo "<h1>".$strmessage."</h1>";
 		} else {
-			//Company record NOT found in the database
+			//Company record NOT found
 			$strmessage=get_movie_string('lib_company_not_found');
 			f_headerdisplay($strmessage);
 			echo "<h1>".$strmessage."</h1>";
@@ -329,11 +170,6 @@ WHERE T_WC_TMDB_MOVIE_COMPANY.ID_COMPANY = ".f_longtosql($lngcompanyid)."
 		f_headerdisplay($strmessage);
 		echo "<h1>".$strmessage."</h1>";
 	}
-} else {
-	//Database is NOT available
-	$strmessage=get_movie_string('lib_db_not_available');
-	f_headerdisplay($strmessage);
-	echo "<h1>".$strmessage."</h1>";
 }
 
 ?>
