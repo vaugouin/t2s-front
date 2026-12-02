@@ -156,6 +156,7 @@ HTML hooks:
 | `entity.ids` | identifiers block of a movie or series page | `type`, `id`, `imdbid`, `wikidataid` |
 | `entity.afterids` | under that identifiers block | `type`, `id`, `imdbid` |
 | `entity.sections` | movie, series, season and episode pages, after the sections of the core | same as `entity.h1` |
+| `entity.aftercredits` | movie page, after the cast and crew, folded as a section | `type`, `id` |
 | `entity.actions` | end of a status line of a person, collection, company, keyword, list or network page | `type`, `id`, `slot` (`record`, `tagging` or `refresh`) |
 | `entity.status` | under the record status of the same pages | `type`, `id` |
 | `entity.admin` | person page (`vip`) and list page (`createdby`) | `type`, `id` |

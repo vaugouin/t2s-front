@@ -224,11 +224,13 @@ function f_apiwikidatavalue($arrvalue,$strpropertyid,$struilang) {
 	return array("label"=>$strvaluelabel,"html"=>$strvaluehtml);
 }
 
-function f_apiwikidatablock($arrdata,$struilang,$strsep=", ") {
+function f_apiwikidatablock($arrdata,$struilang,$strsep=", ",$strexcludedproperties="") {
 	//Purpose: The statements of a record, one line per property, identifiers last
 	//Params:	$arrdata: Decoded answer of GET /wikidata/{qid}, or null when the call failed
 	//			$struilang: "en" or "fr", for the dates
 	//			$strsep: Separator written after each value
+	//			$strexcludedproperties: Comma-separated property ids left out, because the page
+	//			already shows them elsewhere (P915 and P840 under "Filmed in" and "Set in")
 	//Returns: HTML, "" when the record has no statement
 	//
 	//Within a property, a value whose text was already written is skipped: Wikidata often
@@ -239,8 +241,12 @@ function f_apiwikidatablock($arrdata,$struilang,$strsep=", ") {
 		return $strresult;
 	}
 	$blnidentifiersection=false;
+	$arrexcluded=array_filter(array_map('trim',explode(",",(string)$strexcludedproperties)));
 	foreach ($arrdata["properties"] as $arrproperty) {
 		$strpropertyid=trim((string)($arrproperty["id"] ?? ""));
+		if (in_array($strpropertyid,$arrexcluded,true)) {
+			continue;
+		}
 		$strpropertylabel=trim((string)($arrproperty["label"] ?? ""));
 		if ($strpropertylabel=="") {
 			$strpropertylabel=$strpropertyid;

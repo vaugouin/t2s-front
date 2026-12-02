@@ -3329,15 +3329,27 @@ function f_receptiondisplay($lngmovieid) {
 		}
 		f_sqlfreeresult($result);
 	}
+	echo f_receptionhtml($arrrows, f_fieldfromquery("SELECT CINEMASCORE FROM T_WC_T2S_MOVIE_RECEPTION WHERE ID_MOVIE = ".f_longtosql($lngmovieid)." AND DELETED = 0 ORDER BY ID_ROW LIMIT 1"));
+}
+
+//Purpose: the reception lines of a movie: its labels, the sentences that state them, its grade
+//Params: $arrrows the label rows (ID_RECEPTION_LABEL, LABEL_CODE, LABEL_NAME, LABEL_NAME_FR, DETAIL,
+//	EVIDENCE), read from the database or served by the API; $strcinemascore the stored grade
+//Returns: the HTML of the lines, "" when there is no label and no grade
+function f_receptionhtml($arrrows, $strcinemascore) {
+	global $struilang;
+	include_once(__DIR__."/reception-format.inc.php");
+	$strhtml="";
 	$strlabels=f_receptionlabelshtml($arrrows, $struilang);
 	if ($strlabels!="") {
-		echo "<p><strong>".get_movie_string('lib_movie_reception').":</strong> ".$strlabels." <small>(".get_movie_string('lib_movie_reception_source').")</small></p>";
-		echo f_receptionsentenceshtml($arrrows, $struilang, get_movie_string('lib_movie_reception_sentences'));
+		$strhtml.="<p><strong>".get_movie_string('lib_movie_reception').":</strong> ".$strlabels." <small>(".get_movie_string('lib_movie_reception_source').")</small></p>";
+		$strhtml.=f_receptionsentenceshtml($arrrows, $struilang, get_movie_string('lib_movie_reception_sentences'));
 	}
-	$strgrade=f_receptioncinemascore(f_fieldfromquery("SELECT CINEMASCORE FROM T_WC_T2S_MOVIE_RECEPTION WHERE ID_MOVIE = ".f_longtosql($lngmovieid)." AND DELETED = 0 ORDER BY ID_ROW LIMIT 1"));
+	$strgrade=f_receptioncinemascore((string)$strcinemascore);
 	if ($strgrade!="") {
-		echo "<p><strong>".get_movie_string('lib_movie_cinemascore').":</strong> ".$strgrade."</p>";
+		$strhtml.="<p><strong>".get_movie_string('lib_movie_cinemascore').":</strong> ".$strgrade."</p>";
 	}
+	return $strhtml;
 }
 
 function f_workfinancedisplay($lngitemid,$stritemtype) {
@@ -3361,8 +3373,23 @@ function f_workfinancedisplay($lngitemid,$stritemtype) {
 	if (!$result) {
 		return;
 	}
-	$arrlines=array("budget"=>array(),"box_office"=>array());
+	$arrrows=array();
 	while ($rstemp=f_sqlresultfetcharray($result)) {
+		$arrrows[]=$rstemp;
+	}
+	f_sqlfreeresult($result);
+	echo f_workfinancehtml($arrrows);
+}
+
+//Purpose: the budget and box office lines of a work, one line per kind, from its finance rows
+//Params: $arrrows the rows of T_WC_T2S_WORK_FINANCE (with LOCATION_NAME, LOCATION_NAME_FR), read
+//	from the database or served by the API, in display order
+//Returns: the HTML of the lines, "" when no row carries an amount
+function f_workfinancehtml($arrrows) {
+	global $struilang;
+	$strhtml="";
+	$arrlines=array("budget"=>array(),"box_office"=>array());
+	foreach ($arrrows as $rstemp) {
 		$dblamount=f_stringtodouble((string)$rstemp['AMOUNT']);
 		if ($dblamount<=0) {
 			continue;
@@ -3377,7 +3404,7 @@ function f_workfinancedisplay($lngitemid,$stritemtype) {
 		if (f_stringtolong((string)$rstemp['IS_WORLDWIDE'])==1) {
 			$strplace=get_movie_string('lib_finance_worldwide');
 		} elseif (f_stringtolong((string)$rstemp['ID_LOCATION'])>0) {
-			$strname=($struilang!="en" && trim((string)$rstemp['LOCATION_NAME_FR'])!="")?$rstemp['LOCATION_NAME_FR']:$rstemp['LOCATION_NAME'];
+			$strname=($struilang!="en" && trim((string)($rstemp['LOCATION_NAME_FR'] ?? ''))!="")?$rstemp['LOCATION_NAME_FR']:($rstemp['LOCATION_NAME'] ?? '');
 			$strplace="<a href=\"location.php?locationid=".f_stringtolong((string)$rstemp['ID_LOCATION'])."\">".f_htmlspecialchars($strname)."</a>";
 		} elseif (trim((string)$rstemp['ID_PLACE_WIKIDATA'])!="") {
 			$strplace=f_htmlspecialchars($rstemp['ID_PLACE_WIKIDATA']);
@@ -3388,14 +3415,16 @@ function f_workfinancedisplay($lngitemid,$stritemtype) {
 		} elseif ($strdate=="" && (trim((string)$rstemp['DAT_START'])!="" || trim((string)$rstemp['DAT_END'])!="")) {
 			$strdate=trim((string)$rstemp['DAT_START'])."&ndash;".trim((string)$rstemp['DAT_END']);
 		}
-		$arrlines[$rstemp['FINANCE_KIND']][]=($strplace!=""?$strplace.": ":"").$stramount.($strdate!=""?" (".$strdate.")":"");
-	}
-	f_sqlfreeresult($result);
-	foreach (array("budget"=>"lib_finance_budget_wikidata","box_office"=>"lib_finance_box_office_wikidata") as $strkind=>$strkey) {
-		if (count($arrlines[$strkind])>0) {
-			echo "<p><strong>".get_movie_string($strkey).":</strong> ".implode("; ",$arrlines[$strkind])."</p>";
+		if (isset($arrlines[$rstemp['FINANCE_KIND'] ?? ''])) {
+			$arrlines[$rstemp['FINANCE_KIND']][]=($strplace!=""?$strplace.": ":"").$stramount.($strdate!=""?" (".$strdate.")":"");
 		}
 	}
+	foreach (array("budget"=>"lib_finance_budget_wikidata","box_office"=>"lib_finance_box_office_wikidata") as $strkind=>$strkey) {
+		if (count($arrlines[$strkind])>0) {
+			$strhtml.="<p><strong>".get_movie_string($strkey).":</strong> ".implode("; ",$arrlines[$strkind])."</p>";
+		}
+	}
+	return $strhtml;
 }
 
 //Reads an IMDb rating and the vote count it rests on in a SINGLE lookup, by reference.

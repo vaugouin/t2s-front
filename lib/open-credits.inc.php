@@ -5,8 +5,9 @@
  * A raw reader (raw-first gate of the T2S backlog): the text lines of the latest published
  * submission of the movie, as the open-credits client read them from a copy, segment by segment,
  * loaded by the open-credits importer into T_WC_OC_*. Lines are OCR, not checked by hand: the
- * legend says so, and a line read with a low confidence is greyed. Shown in private and public
- * mode, a single submission being authoritative (charter decision 15).
+ * legend says so, and a line read with a low confidence is greyed. A single submission is
+ * authoritative. The movie page, which reads only the API, no longer draws it: a private plugin
+ * shows it through the entity.aftercredits hook. The open-credits.php list page reads it here.
  *
  * Tells apart: tables not deployed (a note), movie never read, read without any text, read.
  * Needs global-light.inc.php (database) and language.inc.php (labels), already loaded by the page.
