@@ -118,6 +118,48 @@ ob_start();
 f_apiadaptedsection("movie",603,array(),array());
 f_check("no adaptation: nothing",ob_get_clean(),"");
 
+echo "\nInformation lines\n";
+$arrrecord=array(
+	"collections"=>array(array("ID_T2S_COLLECTION"=>12,"COLLECTION_NAME"=>"The Matrix")),
+	"topics"=>array(array("ID_TOPIC"=>3,"TOPIC_NAME"=>"cyberpunk")),
+	"awards"=>array(array("ID_AWARD"=>7,"AWARD_NAME"=>"Saturn Award","AWARD_YEARS"=>array(2000))),
+	"locations"=>array(
+		array("ID_LOCATION"=>5,"LOCATION_NAME"=>"Sydney (fr)","LOCATION_NAME_EN"=>"Sydney","LOCATION_ROLE"=>"filming","DISPLAY_ORDER"=>2),
+		array("ID_LOCATION"=>4,"LOCATION_NAME"=>"Australie","LOCATION_NAME_EN"=>"Australia","LOCATION_ROLE"=>"filming","DISPLAY_ORDER"=>1),
+		array("ID_LOCATION"=>6,"LOCATION_NAME"=>"x","LOCATION_NAME_EN"=>"","LOCATION_ROLE"=>"narrative","DISPLAY_ORDER"=>1)),
+	"based_on"=>array(array("ID_SOURCE_WORK"=>9,"SOURCE_WORK_NAME"=>"Yojimbo","ID_MOVIE"=>11878,"ID_SERIE"=>null)),
+);
+$movie_strings+=array('lib_movie_collections'=>'Collections','lib_movie_topics'=>'Topics','lib_movie_awards'=>'Awards','lib_award_for'=>'for %s',
+	'lib_movie_locations_filming'=>'Filmed in','lib_movie_based_on'=>'Based on');
+function f_awardwinshtml($arrwins,$strlang,$strfor) { return implode(", ",array_map(function($a){ return (string)$a["AWARD_YEAR"]; },$arrwins)); }
+f_check("collections, topics, awards with years, reception, English place names in link order, source work as its movie",
+	f_apiworktaglines($arrrecord,"movie",$arrplaces,"[reception]"),
+	"<p><strong>Collections:</strong> <a href=\"t2scollection.php?collectionid=12\">The Matrix</a></p>"
+	."<p><strong>Topics:</strong> <a href=\"t2stopic.php?topicid=3\">cyberpunk</a></p>"
+	."<p><strong>Awards:</strong> <a href=\"award.php?awardid=7\">Saturn Award</a> (2000)</p>"
+	."[reception]"
+	."<p><strong>Filmed in:</strong> <a href=\"location.php?locationid=4\">Australia</a>, <a href=\"location.php?locationid=5\">Sydney</a></p>"
+	."<p><strong>Based on:</strong> <a href=\"movie.php?movieid=11878\">Yojimbo</a></p>");
+f_check("place lines handed back for the Wikidata block",$arrplaces["narrative"]==="" && $arrplaces["filming"]!=="",true);
+
+echo "\nFilmography\n";
+function f_getmovieposterpicture($strpath,$intlevel=3) { return "https://img".$strpath; }
+function f_imdbratingdisplay($dblrating,$lngvotes=0) { return $dblrating>0 ? $dblrating." (".$lngvotes." votes)" : ""; }
+$arrhookcalls=array();
+function f_pluginhtml($strhook,$arrcontext=array()) { global $arrhookcalls; $arrhookcalls[]=$strhook.":".$arrcontext["id"]; return $strhook=="list.row.suffix" ? "[s".$arrcontext["id"]."]" : ""; }
+$strhtml=f_apifilmographytable(array(
+	array("ENTITY_TYPE"=>"movie","ID_ITEM"=>603,"TITLE"=>"Matrix","ORIGINAL_TITLE"=>"The Matrix","POSTER_PATH"=>"/m.jpg","DAT_RELEASE"=>"1999-03-31","ID_IMDB"=>"tt0133093","IMDB_RATING"=>8.7,"IMDB_VOTES"=>10,"CAST_CHARACTER"=>"Neo"),
+	array("ENTITY_TYPE"=>"movie","ID_ITEM"=>603,"TITLE"=>"Matrix","ORIGINAL_TITLE"=>"The Matrix","POSTER_PATH"=>"/m.jpg","DAT_RELEASE"=>"1999-03-31","ID_IMDB"=>"tt0133093","IMDB_RATING"=>8.7,"IMDB_VOTES"=>10,"CAST_CHARACTER"=>"Thomas"),
+	array("ENTITY_TYPE"=>"serie","ID_ITEM"=>8,"TITLE"=>"S","ORIGINAL_TITLE"=>"S","POSTER_PATH"=>"","DAT_RELEASE"=>"1990-01-01","DAT_LAST_AIR"=>"1991-01-01","ID_IMDB"=>"","CAST_CHARACTER"=>"Self"),
+),"cast");
+f_check("one row per work, credits joined, AKA, rating, suffix under each row",$strhtml,
+	"<table><tr><td valign=\"top\"><a href=\"movie.php?movieid=603\"><img src=\"https://img/m.jpg\" alt=\"Matrix (1999)\" title=\"Matrix (1999)\" width=\"130\" height=\"195\" loading=\"lazy\" style=\"background-color: white;\" ></a></td><td valign=\"top\">"
+	."<strong><a href=\"movie.php?movieid=603\">Matrix (1999)</a></strong> AKA <strong><a href=\"movie.php?movieid=603\">The Matrix (1999)</a></strong>"
+	." <a href=\"https://www.imdb.com/title/tt0133093/\" target=\"_blank\" rel=\"noreferrer\"><img src=\"images/IMDb-icon.png\" width=\"31\" height=\"16\" alt=\"IMDb\" title=\"IMDb\"></a> <span alt=\"IMDb rating\" title=\"IMDb rating\">8.7 (10 votes)</span> : Neo, Thomas"
+	."[s603]</td></tr><tr><td valign=\"top\"><a href=\"serie.php?serieid=8\"><img src=\"https://img\" alt=\"S (1990-1991)\" title=\"S (1990-1991)\" width=\"130\" height=\"195\" loading=\"lazy\" style=\"background-color: white;\" ></a></td><td valign=\"top\">"
+	."<strong><a href=\"serie.php?serieid=8\">S (1990-1991)</a></strong> : Self<br />[s8]</tr></table>");
+f_check("hooks called once per work",$arrhookcalls,array("list.row.prefix:603","list.row.suffix:603","list.row.prefix:8","list.row.suffix:8"));
+
 echo "\n".$lngchecks." checks, ".$lngfailures." failure(s)\n";
 exit($lngfailures>0 ? 1 : 0);
 ?>

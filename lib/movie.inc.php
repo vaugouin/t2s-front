@@ -265,106 +265,10 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 			$strmoviekeywords=f_apinamedlinks($rstempmovie['keywords'] ?? array(),"KEYWORD_NAME","ID_KEYWORD","keyword.php?keywordid=");
 			echo "<p><strong>".get_movie_string('lib_movie_keywords').":</strong> ".$strmoviekeywords."</p>";
 
-			$strt2scollections=f_apinamedlinks($rstempmovie['collections'] ?? array(),"COLLECTION_NAME","ID_T2S_COLLECTION","t2scollection.php?collectionid=");
-			if ($strt2scollections!="") {
-				echo "<p><strong>".get_movie_string('lib_movie_collections').":</strong> ".$strt2scollections."</p>";
-			}
-			$strt2slists=f_apinamedlinks($rstempmovie['lists'] ?? array(),"LIST_NAME","ID_T2S_LIST","t2slist.php?listid=");
-			if ($strt2slists!="") {
-				echo "<p><strong>".get_movie_string('lib_movie_lists').":</strong> ".$strt2slists."</p>";
-			}
-			$strt2smovements=f_apinamedlinks($rstempmovie['movements'] ?? array(),"MOVEMENT_NAME","ID_MOVEMENT","movement.php?movementid=");
-			if ($strt2smovements!="") {
-				echo "<p><strong>".get_movie_string('lib_movie_movements').":</strong> ".$strt2smovements."</p>";
-			}
-			$strt2stopics=f_apinamedlinks($rstempmovie['topics'] ?? array(),"TOPIC_NAME","ID_TOPIC","t2stopic.php?topicid=");
-			if ($strt2stopics!="") {
-				echo "<p><strong>".get_movie_string('lib_movie_topics').":</strong> ".$strt2stopics."</p>";
-			}
-
-			//One award per entry, followed by the years of its wins
-			$arrt2sawards=array();
-			foreach ((is_array($rstempmovie['awards'] ?? null) ? $rstempmovie['awards'] : array()) as $arrt2saward) {
-				$strt2sawardname=trim((string)($arrt2saward['AWARD_NAME'] ?? ''));
-				if ($strt2sawardname=="") {
-					continue;
-				}
-				$strt2saward="<a href=\"award.php?awardid=".(int)($arrt2saward['ID_AWARD'] ?? 0)."\">".$strt2sawardname."</a>";
-				$arrt2sawardwins=array();
-				foreach ((is_array($arrt2saward['AWARD_YEARS'] ?? null) ? $arrt2saward['AWARD_YEARS'] : array()) as $lngawardyear) {
-					$arrt2sawardwins[]=array("AWARD_YEAR"=>$lngawardyear);
-				}
-				$strt2sawardwins=f_awardwinshtml($arrt2sawardwins,$struilang,get_movie_string('lib_award_for'));
-				if ($strt2sawardwins!="") {
-					$strt2saward.=" (".$strt2sawardwins.")";
-				}
-				$arrt2sawards[]=$strt2saward;
-			}
-			if (count($arrt2sawards)>0) {
-				echo "<p><strong>".get_movie_string('lib_movie_awards').":</strong> ".implode(", ",$arrt2sawards)."</p>";
-			}
-			$strt2snominations=f_apinamedlinks($rstempmovie['nominations'] ?? array(),"NOMINATION_NAME","ID_NOMINATION","nomination.php?nominationid=");
-			if ($strt2snominations!="") {
-				echo "<p><strong>".get_movie_string('lib_movie_nominations').":</strong> ".$strt2snominations."</p>";
-			}
+			//Collections, lists, movements, topics, awards, nominations, reception, places and
+			//source works, one line each; $arrt2slocations says which place lines were drawn
 			$arrmoviereception=(is_array($rstempmovie['reception'] ?? null) ? $rstempmovie['reception'] : array());
-			echo f_receptionhtml(is_array($arrmoviereception['labels'] ?? null) ? $arrmoviereception['labels'] : array(), (string)($arrmoviereception['CINEMASCORE'] ?? ''));
-
-			// The reverse link to the places. LOCATION_ROLE is carried by the link, not by the
-			// place: Paris stays the same Paris whether the film was shot there or set there, so
-			// the two lists stay apart. The English name only: the French names of places are
-			// not shown until the preprocess has corrected those that are station codes. A place
-			// with no English name cannot be named, so it gets no link.
-			$arrt2slocations=array('filming' => "", 'narrative' => "");
-			$arrlocationrows=(is_array($rstempmovie['locations'] ?? null) ? $rstempmovie['locations'] : array());
-			usort($arrlocationrows,function($arra,$arrb) {
-				$intcmp=(int)($arra['DISPLAY_ORDER'] ?? 0)-(int)($arrb['DISPLAY_ORDER'] ?? 0);
-				return $intcmp!=0 ? $intcmp : strcmp((string)($arra['LOCATION_NAME_EN'] ?? ''),(string)($arrb['LOCATION_NAME_EN'] ?? ''));
-			});
-			foreach ($arrlocationrows as $rstemplocation) {
-				$strt2slocationrole=trim((string)($rstemplocation["LOCATION_ROLE"] ?? ''));
-				if (!isset($arrt2slocations[$strt2slocationrole])) {
-					continue;
-				}
-				$lngt2slocationid=(int)($rstemplocation["ID_LOCATION"] ?? 0);
-				$strt2slocationname=trim((string)($rstemplocation["LOCATION_NAME_EN"] ?? ''));
-				if ($strt2slocationname=="" || $lngt2slocationid<=0) {
-					continue;
-				}
-				if ($arrt2slocations[$strt2slocationrole]!="") {
-					$arrt2slocations[$strt2slocationrole].=", ";
-				}
-				$arrt2slocations[$strt2slocationrole].="<a href=\"location.php?locationid=".$lngt2slocationid."\">".f_htmlspecialchars($strt2slocationname)."</a>";
-			}
-			if ($arrt2slocations['filming']!="") {
-				echo "<p><strong>".get_movie_string('lib_movie_locations_filming').":</strong> ".$arrt2slocations['filming']."</p>";
-			}
-			if ($arrt2slocations['narrative']!="") {
-				echo "<p><strong>".get_movie_string('lib_movie_locations_narrative').":</strong> ".$arrt2slocations['narrative']."</p>";
-			}
-			// "Based on": a source work that IS a movie or a series of the catalogue links to its
-			// own page, any other to the page of the source work.
-			$arrt2ssourceworks=array();
-			foreach ((is_array($rstempmovie['based_on'] ?? null) ? $rstempmovie['based_on'] : array()) as $rstempsourcework) {
-				$lngt2ssourceworkid=(int)($rstempsourcework["ID_SOURCE_WORK"] ?? 0);
-				$strt2ssourceworkname=trim((string)($rstempsourcework["SOURCE_WORK_NAME"] ?? ''));
-				if ($strt2ssourceworkname=="" || $lngt2ssourceworkid<=0) {
-					continue;
-				}
-				$lngt2ssourceworkmovieid=(int)($rstempsourcework["ID_MOVIE"] ?? 0);
-				$lngt2ssourceworkserieid=(int)($rstempsourcework["ID_SERIE"] ?? 0);
-				if ($lngt2ssourceworkmovieid>0) {
-					$strt2ssourceworkhref="movie.php?movieid=".$lngt2ssourceworkmovieid;
-				} elseif ($lngt2ssourceworkserieid>0) {
-					$strt2ssourceworkhref="serie.php?serieid=".$lngt2ssourceworkserieid;
-				} else {
-					$strt2ssourceworkhref="sourcework.php?sourceworkid=".$lngt2ssourceworkid;
-				}
-				$arrt2ssourceworks[]="<a href=\"".$strt2ssourceworkhref."\">".f_htmlspecialchars($strt2ssourceworkname)."</a>";
-			}
-			if (count($arrt2ssourceworks)>0) {
-				echo "<p><strong>".get_movie_string('lib_movie_based_on').":</strong> ".implode(", ",$arrt2ssourceworks)."</p>";
-			}
+			echo f_apiworktaglines($rstempmovie,"movie",$arrt2slocations,f_receptionhtml(is_array($arrmoviereception['labels'] ?? null) ? $arrmoviereception['labels'] : array(), (string)($arrmoviereception['CINEMASCORE'] ?? '')));
 
 			//Hook entity.info: lines added by the plugins in the information block
 			echo f_pluginhtml("entity.info",array("type"=>"movie","id"=>$lngmovieid,"title"=>$strmovietitle,"titleyear"=>$strmovietitleyear));
@@ -546,9 +450,9 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 
 			//Every credit, one row per person, the credits of a person joined on its row
 			echo f_moviesectionopen("cast","🎭",get_movie_string('lib_movie_cast'));
-			echo f_apicreditstable($rstempmovie['credits'] ?? array(),"cast",(bool)$intprivate);
+			echo f_apicreditstable($rstempmovie['credits'] ?? array(),"cast",(bool)$intprivate,"movie");
 			echo f_moviesectionopen("crew","🛠️",get_movie_string('lib_movie_crew'));
-			echo f_apicreditstable($rstempmovie['credits'] ?? array(),"crew",(bool)$intprivate);
+			echo f_apicreditstable($rstempmovie['credits'] ?? array(),"crew",(bool)$intprivate,"movie");
 
 			echo f_moviesectionclose();
 

@@ -118,9 +118,11 @@ if (!function_exists('f_apicreditstable')) {
 	//Purpose: the cast or crew table of a movie or a series page: one row per person, the
 	//	consecutive credits of one person joined on the same row, as the page always drew them
 	//Params: $arrcredits the credits served by the API (page_details=1), cast then crew;
-	//	$strcredittype "cast" or "crew"; $blnprivate true to link the character names
+	//	$strcredittype "cast" or "crew"; $blnprivate true to link the character names;
+	//	$strkind "movie" or "serie", whose labels the page uses
 	//Returns: the HTML of the table
-	function f_apicreditstable($arrcredits, $strcredittype, $blnprivate) {
+	function f_apicreditstable($arrcredits, $strcredittype, $blnprivate, $strkind="movie") {
+		$strkind=($strkind=="serie" ? "serie" : "movie");
 		$strhtml="<table><tr>";
 		$lngpersonidold=0;
 		$lngrowindex=0;
@@ -133,12 +135,12 @@ if (!function_exists('f_apicreditstable')) {
 			$strprofilepath=(string)($arrcredit['PROFILE_PATH'] ?? '');
 			if ($strcredittype=="cast") {
 				$strcharacter=(string)($arrcredit['CAST_CHARACTER'] ?? '');
-				$strcredit=get_movie_string('lib_movie_character').": ".$strcharacter;
+				$strcredit=get_movie_string('lib_'.$strkind.'_character').": ".$strcharacter;
 				if ($blnprivate) {
 					$strcredit="<a href=\"character.php?character=".$strcharacter."\">".$strcredit."</a>";
 				}
 			} else {
-				$strcredit=get_movie_string('lib_movie_department').": ".(string)($arrcredit['CREW_DEPARTMENT'] ?? '').", ".get_movie_string('lib_movie_job').": ".(string)($arrcredit['CREW_JOB'] ?? '');
+				$strcredit=get_movie_string('lib_'.$strkind.'_department').": ".(string)($arrcredit['CREW_DEPARTMENT'] ?? '').", ".get_movie_string('lib_'.$strkind.'_job').": ".(string)($arrcredit['CREW_JOB'] ?? '');
 			}
 			if ($lngpersonidold==$lngpersonid) {
 				//Same person with another credit
@@ -158,6 +160,181 @@ if (!function_exists('f_apicreditstable')) {
 			$lngpersonidold=$lngpersonid;
 		}
 		return $strhtml."</td></tr></table>";
+	}
+}
+
+if (!function_exists('f_apiworktaglines')) {
+	//Purpose: the lines of the information block of a movie or a series that link to the pages
+	//	of the catalogue: collections, lists, movements, topics, awards (with the years of the
+	//	wins), nominations, then the reception lines given, the places where it was shot and set,
+	//	and the works it is based on. A line with no name is not drawn.
+	//Params: $arrrecord the record (with page_details=1, in the language of the page);
+	//	$strkind "movie" or "serie", whose labels the lines use; &$arrt2slocations receives the
+	//	two place lines ("filming", "narrative"), so that the Wikidata block leaves them out;
+	//	$strreceptionhtml the reception lines, drawn after the nominations ("" for a series)
+	//Returns: the HTML of the lines
+	function f_apiworktaglines($arrrecord, $strkind, &$arrt2slocations, $strreceptionhtml="") {
+		global $struilang;
+		$strkind=($strkind=="serie" ? "serie" : "movie");
+		$strhtml="";
+		$arrlines=array(
+			array("collections","COLLECTION_NAME","ID_T2S_COLLECTION","t2scollection.php?collectionid=","lib_movie_collections"),
+			array("lists","LIST_NAME","ID_T2S_LIST","t2slist.php?listid=","lib_".$strkind."_lists"),
+			array("movements","MOVEMENT_NAME","ID_MOVEMENT","movement.php?movementid=","lib_".$strkind."_movements"),
+			array("topics","TOPIC_NAME","ID_TOPIC","t2stopic.php?topicid=","lib_".$strkind."_topics"),
+		);
+		foreach ($arrlines as $arrline) {
+			$strlinks=f_apinamedlinks($arrrecord[$arrline[0]] ?? array(),$arrline[1],$arrline[2],$arrline[3]);
+			if ($strlinks!="") {
+				$strhtml.="<p><strong>".get_movie_string($arrline[4]).":</strong> ".$strlinks."</p>";
+			}
+		}
+		//One award per entry, followed by the years of its wins
+		$arrawards=array();
+		foreach ((is_array($arrrecord['awards'] ?? null) ? $arrrecord['awards'] : array()) as $arraward) {
+			$strawardname=trim((string)($arraward['AWARD_NAME'] ?? ''));
+			if ($strawardname=="") {
+				continue;
+			}
+			$straward="<a href=\"award.php?awardid=".(int)($arraward['ID_AWARD'] ?? 0)."\">".$strawardname."</a>";
+			$arrwins=array();
+			foreach ((is_array($arraward['AWARD_YEARS'] ?? null) ? $arraward['AWARD_YEARS'] : array()) as $lngyear) {
+				$arrwins[]=array("AWARD_YEAR"=>$lngyear);
+			}
+			$strwins=f_awardwinshtml($arrwins,$struilang,get_movie_string('lib_award_for'));
+			if ($strwins!="") {
+				$straward.=" (".$strwins.")";
+			}
+			$arrawards[]=$straward;
+		}
+		if (count($arrawards)>0) {
+			$strhtml.="<p><strong>".get_movie_string('lib_'.$strkind.'_awards').":</strong> ".implode(", ",$arrawards)."</p>";
+		}
+		$strnominations=f_apinamedlinks($arrrecord['nominations'] ?? array(),"NOMINATION_NAME","ID_NOMINATION","nomination.php?nominationid=");
+		if ($strnominations!="") {
+			$strhtml.="<p><strong>".get_movie_string('lib_'.$strkind.'_nominations').":</strong> ".$strnominations."</p>";
+		}
+		$strhtml.=$strreceptionhtml;
+		// The reverse link to the places. LOCATION_ROLE is carried by the link, not by the place:
+		// Paris stays the same Paris whether the work was shot there or set there, so the two
+		// lists stay apart. The English name only: the French names of places are not shown
+		// until the preprocess has corrected those that are station codes. A place with no
+		// English name cannot be named, so it gets no link.
+		$arrt2slocations=array('filming' => "", 'narrative' => "");
+		$arrrows=(is_array($arrrecord['locations'] ?? null) ? $arrrecord['locations'] : array());
+		usort($arrrows,function($arra,$arrb) {
+			$intcmp=(int)($arra['DISPLAY_ORDER'] ?? 0)-(int)($arrb['DISPLAY_ORDER'] ?? 0);
+			return $intcmp!=0 ? $intcmp : strcmp((string)($arra['LOCATION_NAME_EN'] ?? ''),(string)($arrb['LOCATION_NAME_EN'] ?? ''));
+		});
+		foreach ($arrrows as $arrlocation) {
+			$strrole=trim((string)($arrlocation["LOCATION_ROLE"] ?? ''));
+			$lnglocationid=(int)($arrlocation["ID_LOCATION"] ?? 0);
+			$strname=trim((string)($arrlocation["LOCATION_NAME_EN"] ?? ''));
+			if (!isset($arrt2slocations[$strrole]) || $strname=="" || $lnglocationid<=0) {
+				continue;
+			}
+			$arrt2slocations[$strrole].=($arrt2slocations[$strrole]!="" ? ", " : "")."<a href=\"location.php?locationid=".$lnglocationid."\">".f_htmlspecialchars($strname)."</a>";
+		}
+		if ($arrt2slocations['filming']!="") {
+			$strhtml.="<p><strong>".get_movie_string('lib_'.$strkind.'_locations_filming').":</strong> ".$arrt2slocations['filming']."</p>";
+		}
+		if ($arrt2slocations['narrative']!="") {
+			$strhtml.="<p><strong>".get_movie_string('lib_'.$strkind.'_locations_narrative').":</strong> ".$arrt2slocations['narrative']."</p>";
+		}
+		// "Based on": a source work that IS a movie or a series of the catalogue links to its own
+		// page, any other to the page of the source work.
+		$arrsourceworks=array();
+		foreach ((is_array($arrrecord['based_on'] ?? null) ? $arrrecord['based_on'] : array()) as $arrsourcework) {
+			$lngsourceworkid=(int)($arrsourcework["ID_SOURCE_WORK"] ?? 0);
+			$strname=trim((string)($arrsourcework["SOURCE_WORK_NAME"] ?? ''));
+			if ($strname=="" || $lngsourceworkid<=0) {
+				continue;
+			}
+			if ((int)($arrsourcework["ID_MOVIE"] ?? 0)>0) {
+				$strhref="movie.php?movieid=".(int)$arrsourcework["ID_MOVIE"];
+			} elseif ((int)($arrsourcework["ID_SERIE"] ?? 0)>0) {
+				$strhref="serie.php?serieid=".(int)$arrsourcework["ID_SERIE"];
+			} else {
+				$strhref="sourcework.php?sourceworkid=".$lngsourceworkid;
+			}
+			$arrsourceworks[]="<a href=\"".$strhref."\">".f_htmlspecialchars($strname)."</a>";
+		}
+		if (count($arrsourceworks)>0) {
+			$strhtml.="<p><strong>".get_movie_string('lib_'.$strkind.'_based_on').":</strong> ".implode(", ",$arrsourceworks)."</p>";
+		}
+		return $strhtml;
+	}
+}
+
+if (!function_exists('f_apifilmographytable')) {
+	//Purpose: the cast or crew filmography of a person page: one row per movie or series, most
+	//	recent first, its poster, its title and original title, its IMDb link and rating, then
+	//	the credits of the person on it, joined on the row; the plugins add their badges before
+	//	the title and their lines under the row, as the page always let them
+	//Params: $arrrows the filmography_cast or filmography_crew rows of the API (page_details=1),
+	//	one per credit, in display order; $strcredittype "cast" or "crew"
+	//Returns: the HTML of the table
+	function f_apifilmographytable($arrrows, $strcredittype) {
+		$strhtml="<table><tr>";
+		$lngcontentidold=0;
+		$strcontenttypeold="";
+		$strrowsuffix="";
+		$lngrowindex=0;
+		$arrrows=is_array($arrrows) ? $arrrows : array();
+		foreach ($arrrows as $arrrow) {
+			$lngcontentid=(int)($arrrow['ID_ITEM'] ?? 0);
+			$strcontenttype=(($arrrow['ENTITY_TYPE'] ?? '')=="serie" ? "serie" : "movie");
+			$strtitle=(string)($arrrow['TITLE'] ?? '');
+			$stroriginaltitle=(string)($arrrow['ORIGINAL_TITLE'] ?? '');
+			$strreleaseyear=substr((string)($arrrow['DAT_RELEASE'] ?? ''),0,4);
+			$strlastairyear=substr((string)($arrrow['DAT_LAST_AIR'] ?? ''),0,4);
+			$strurl=($strcontenttype=="serie" ? "serie.php?serieid=" : "movie.php?movieid=").$lngcontentid;
+			$stryears=($strcontenttype=="serie" ? " (".$strreleaseyear."-".$strlastairyear.")" : " (".$strreleaseyear.")");
+			$strtitleyear=$strtitle.$stryears;
+			$strimdbid=trim((string)($arrrow['ID_IMDB'] ?? ''));
+			$strcredit=(string)($strcredittype=="cast" ? ($arrrow['CAST_CHARACTER'] ?? '') : ($arrrow['CREW_JOB'] ?? ''));
+			$blnnewrow=($lngcontentidold!=$lngcontentid || $strcontenttypeold!=$strcontenttype);
+			$arrhookcontext=array("type"=>$strcontenttype,"id"=>$lngcontentid,"title"=>$strtitle,"originaltitle"=>$stroriginaltitle,"year"=>$strreleaseyear,"imdbid"=>$strimdbid,"context"=>"filmography");
+			if ($blnnewrow) {
+				//What the plugins print under the row just finished
+				$strhtml.=$strrowsuffix;
+				if ($lngrowindex>0) {
+					$strhtml.="</td></tr><tr>";
+				}
+				$lngrowindex++;
+				$strhtml.="<td valign=\"top\"><a href=\"".$strurl."\">";
+				$strhtml.="<img src=\"".f_getmovieposterpicture((string)($arrrow['POSTER_PATH'] ?? ''),2)."\" alt=\"".$strtitleyear."\" title=\"".$strtitleyear."\" width=\"130\" height=\"195\" loading=\"lazy\" style=\"background-color: white;\" >";
+				$strhtml.="</a></td><td valign=\"top\">";
+			}
+			if ($lngcontentidold==$lngcontentid) {
+				//The same work, another credit
+				$strhtml.=", ".$strcredit;
+			} else {
+				//Hook list.row.prefix: badges and links of the plugins before the title
+				$strhtml.=f_pluginhtml("list.row.prefix",$arrhookcontext);
+				$strhtml.="<strong><a href=\"".$strurl."\">".$strtitleyear."</a></strong>";
+				if ($stroriginaltitle!=$strtitle) {
+					$strhtml.=" AKA <strong><a href=\"".$strurl."\">".$stroriginaltitle.$stryears."</a></strong>";
+				}
+				if ($strimdbid!="") {
+					$strhtml.=" <a href=\"https://www.imdb.com/title/".$strimdbid."/\" target=\"_blank\" rel=\"noreferrer\"><img src=\"images/IMDb-icon.png\" width=\"31\" height=\"16\" alt=\"IMDb\" title=\"IMDb\"></a>";
+					//The vote count rides inside the value; an unrated title gets no span
+					$strimdbrating=f_imdbratingdisplay($arrrow['IMDB_RATING'] ?? 0,$arrrow['IMDB_VOTES'] ?? 0);
+					if ($strimdbrating!="") {
+						$strhtml.=" <span alt=\"IMDb rating\" title=\"IMDb rating\">".$strimdbrating."</span>";
+					}
+				}
+				$strhtml.=" : ".$strcredit;
+			}
+			if ($blnnewrow) {
+				//Hook list.row.suffix: what the plugins print under the row, kept until the row ends
+				$strrowsuffix=f_pluginhtml("list.row.suffix",$arrhookcontext);
+			}
+			$lngcontentidold=$lngcontentid;
+			$strcontenttypeold=$strcontenttype;
+		}
+		$strhtml.="<br />".$strrowsuffix;
+		return $strhtml."</tr></table>";
 	}
 }
 
