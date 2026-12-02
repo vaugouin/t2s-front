@@ -142,6 +142,10 @@ if (!function_exists('f_apicreditstable')) {
 			} else {
 				$strcredit=get_movie_string('lib_'.$strkind.'_department').": ".(string)($arrcredit['CREW_DEPARTMENT'] ?? '').", ".get_movie_string('lib_'.$strkind.'_job').": ".(string)($arrcredit['CREW_JOB'] ?? '');
 			}
+			//A season credit says how many episodes it covers
+			if ((int)($arrcredit['TOTAL_EPISODE_COUNT'] ?? 0)>0) {
+				$strcredit.=" (".get_movie_string('lib_season_total_episode_count').": ".(int)$arrcredit['TOTAL_EPISODE_COUNT'].")";
+			}
 			if ($lngpersonidold==$lngpersonid) {
 				//Same person with another credit
 				$strhtml.=", ".$strcredit;
