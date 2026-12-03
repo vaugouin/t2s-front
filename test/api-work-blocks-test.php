@@ -78,6 +78,10 @@ f_check("cast: consecutive credits of one person joined, no picture cell content
 f_check("crew",f_apicreditstable($arrcredits,"crew",false),
 	"<table><tr><td valign=\"top\"></td><td valign=\"top\"><a href=\"person.php?personid=9\">Lana Wachowski</a> - Department: Directing, Job: Director, Department: Writing, Job: Writer</td></tr></table>");
 f_check("private mode links the character",substr_count(f_apicreditstable($arrcredits,"cast",true),"<a href=\"character.php?character=Neo\">Character: Neo</a>"),1);
+f_check("person outside the catalogue: name and picture without a link",f_apicreditstable(array(
+	array("ID_PERSON"=>5,"PERSON_NAME"=>"Extra","PROFILE_PATH"=>"/k.jpg","CREDIT_TYPE"=>"cast","CAST_CHARACTER"=>"Agent","IN_READ_MODEL"=>0),
+),"cast",false),
+	"<table><tr><td valign=\"top\"><img src=\"https://img/k.jpg\" alt=\"Extra\"><br /></td><td valign=\"top\">Extra - Character: Agent</td></tr></table>");
 f_check("no credit: an empty row, as before",f_apicreditstable(array(),"cast",false),"<table><tr></td></tr></table>");
 
 echo "\nWikipedia line\n";

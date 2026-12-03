@@ -154,12 +154,16 @@ if (!function_exists('f_apicreditstable')) {
 					$strhtml.="</td></tr><tr>";
 				}
 				$lngrowindex++;
+				//A person outside the catalogue (IN_READ_MODEL 0) has no page: name and picture
+				//without a link. An API without the flag only serves catalogue persons.
+				$blnlinked=((int)($arrcredit['IN_READ_MODEL'] ?? 1)!==0);
 				$strhtml.="<td valign=\"top\">";
 				if (f_getpersonprofilepicture($strprofilepath,1)!="") {
-					$strhtml.="<a href=\"person.php?personid=".$lngpersonid."\">".f_getpersoncreditimagehtml($strprofilepath,$strname)."<br /></a>";
+					$strimage=f_getpersoncreditimagehtml($strprofilepath,$strname)."<br />";
+					$strhtml.=($blnlinked ? "<a href=\"person.php?personid=".$lngpersonid."\">".$strimage."</a>" : $strimage);
 				}
 				$strhtml.="</td><td valign=\"top\">";
-				$strhtml.="<a href=\"person.php?personid=".$lngpersonid."\">".$strname."</a> - ".$strcredit;
+				$strhtml.=($blnlinked ? "<a href=\"person.php?personid=".$lngpersonid."\">".$strname."</a>" : $strname)." - ".$strcredit;
 			}
 			$lngpersonidold=$lngpersonid;
 		}
