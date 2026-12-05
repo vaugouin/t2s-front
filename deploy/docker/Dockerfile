@@ -9,8 +9,6 @@ FROM php:8.3-apache
 RUN apt-get update \
  && apt-get install -y --no-install-recommends libicu-dev \
  && docker-php-ext-install mysqli intl \
- && apt-get purge -y --auto-remove libicu-dev \
- && apt-get install -y --no-install-recommends libicu72 \
  && rm -rf /var/lib/apt/lists/* \
  && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
  && a2enmod remoteip headers
