@@ -286,6 +286,8 @@ First installation:
 4. Publish `/synthetic-images/` if the corresponding data is available.
 5. Optional: install plugins under `plugins/`.
 
+In Docker instead: `deploy/docker/` runs the front in one Apache container behind a reverse proxy (its `README.md`).
+
 Update:
 
 ```bash

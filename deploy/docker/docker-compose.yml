@@ -1,0 +1,27 @@
+# t2s-front in a container, behind a reverse proxy that ends TLS (deploy/docker/README.md).
+# Run from this folder: docker compose up -d --build
+services:
+  t2s-front:
+    build: .
+    container_name: ${T2S_FRONT_CONTAINER:-t2s-front}
+    restart: unless-stopped
+    environment:
+      - T2S_APACHE_PREFIXES=${T2S_APACHE_PREFIXES:-en|fr}
+    volumes:
+      # The whole repository, read-only: html/ served, lib/ and .env beside it.
+      - ../..:/app/t2s-front:ro
+    # No published port: the reverse proxy reaches the container by name on its network.
+    networks:
+      - proxy
+      - database
+    # The Text2SQL API may listen on the host (host network): reach it as host.docker.internal.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+networks:
+  proxy:
+    external: true
+    name: ${T2S_PROXY_NETWORK:-reverseproxy}
+  database:
+    external: true
+    name: ${T2S_DATABASE_NETWORK:-t2s-db}
