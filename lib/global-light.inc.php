@@ -1086,6 +1086,11 @@ function f_mysqlquery($strsqlquery) {
 		//Pas de handle, pas de requete : mysqli_query(false,...) serait fatal
 		if ($dbconn instanceof mysqli) {
 			$result = mysqli_query($dbconn,$strsqlquery);
+			//A failed query leaves a trace in the server log: the helpers below then treat it as an
+			//empty result instead of letting the page die.
+			if ($result===false) {
+				error_log("f_mysqlquery: ".mysqli_error($dbconn)." -- ".substr($strsqlquery,0,300));
+			}
 			if ($intdebug) {
 				echo " -> ";
 				print_r($result);
@@ -1103,6 +1108,13 @@ function f_mysqlquery($strsqlquery) {
 
 function f_mysqlnumrows($result) {
 	global $intdebug;
+	//A failed query hands false (or "" without a connection) here, not a result. PHP 8 throws a
+	//fatal TypeError on it and the whole page dies, when only the block that needed the query
+	//should come out empty: on a database that lacks some tables, for instance. f_mysqlquery()
+	//has already logged the error.
+	if (f_mysqlmode()==2 && !($result instanceof mysqli_result)) {
+		return 0;
+	}
 	
 	switch (f_mysqlmode()) {
 	case 2:
@@ -1140,6 +1152,10 @@ function f_mysqlinsertid() {
 
 function f_mysqlfetcharray($result,$intresulttype=null) {
 	global $intdebug;
+	//Same guard as f_mysqlnumrows(): no result, nothing to read.
+	if (f_mysqlmode()==2 && !($result instanceof mysqli_result)) {
+		return false;
+	}
 	
 	switch (f_mysqlmode()) {
 	case 2:
@@ -1165,6 +1181,10 @@ function f_mysqlfetcharray($result,$intresulttype=null) {
 
 function f_mysqlfetchrow($result,$intresulttype=null) {
 	global $intdebug;
+	//Same guard as f_mysqlnumrows(): no result, nothing to read.
+	if (f_mysqlmode()==2 && !($result instanceof mysqli_result)) {
+		return false;
+	}
 	
 	//if ($intdebug) {
 	//	echo "<br />f_mysqlfetchrow(\$result)";
@@ -1193,6 +1213,10 @@ function f_mysqlfetchrow($result,$intresulttype=null) {
 
 function f_mysqlfetchassoc($result,$intresulttype=null) {
 	global $intdebug;
+	//Same guard as f_mysqlnumrows(): no result, nothing to read.
+	if (f_mysqlmode()==2 && !($result instanceof mysqli_result)) {
+		return false;
+	}
 	
 	switch (f_mysqlmode()) {
 	case 2:
@@ -1218,6 +1242,10 @@ function f_mysqlfetchassoc($result,$intresulttype=null) {
 
 function f_mysqlfetchobject($result) {
 	global $intdebug;
+	//Same guard as f_mysqlnumrows(): no result, nothing to read.
+	if (f_mysqlmode()==2 && !($result instanceof mysqli_result)) {
+		return false;
+	}
 	
 	switch (f_mysqlmode()) {
 	case 2:
@@ -1235,6 +1263,10 @@ function f_mysqlfetchobject($result) {
 
 function f_mysqldataseek($result,$lngpos) {
 	global $intdebug;
+	//Same guard as f_mysqlnumrows(): no result, nothing to read.
+	if (f_mysqlmode()==2 && !($result instanceof mysqli_result)) {
+		return false;
+	}
 	
 	switch (f_mysqlmode()) {
 	case 2:
@@ -1252,6 +1284,10 @@ function f_mysqldataseek($result,$lngpos) {
 
 function f_mysqlfreeresult($result) {
 	global $intdebug;
+	//Same guard as f_mysqlnumrows(): no result, nothing to read.
+	if (f_mysqlmode()==2 && !($result instanceof mysqli_result)) {
+		return false;
+	}
 	
 	switch (f_mysqlmode()) {
 	case 2:
