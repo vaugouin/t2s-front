@@ -233,6 +233,23 @@ if ($intdbavailable) {
 	$arrcolors=($intprivate && empty($intbyok) && count($arrtext2sqlapiinstances)==0 ? array("Blue","Green") : array());
 	if (count($arrcolors)>0) {
 		echo "<div style=\"margin-top:8px;\"><strong>API color</strong></div>";
+	} elseif (!$intprivate || !empty($intbyok)) {
+		//Read-only: the instance and version that answer on the default slot, the only one these
+		//pages call. Nothing to choose, but a visitor reporting a result can say which API gave it.
+		$strservedinstance=f_text2sqlapiinstance($strtext2sqlapicolor);
+		$strservedversion=f_text2sqlapiversion($strtext2sqlapicolor);
+		echo "<div style=\"margin-top:8px;\"><strong>API</strong></div>";
+		echo "<div style=\"margin:4px 0;\">";
+		if ($strservedinstance!="") {
+			echo f_apiinstancechip($strservedinstance)." ".htmlspecialchars(ucfirst($strservedinstance),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+		}
+		if ($strservedversion!="") {
+			echo ($strservedinstance!="" ? " · " : "")."version ".htmlspecialchars($strservedversion,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+		}
+		if ($strservedinstance=="" && $strservedversion=="") {
+			echo "<em style=\"opacity:0.7;\">not answering</em>";
+		}
+		echo "</div>";
 	}
 	foreach ($arrcolors as $strcolor) {
 		$intchecked=($strapicolor===$strcolor);
