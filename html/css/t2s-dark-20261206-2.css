@@ -3040,7 +3040,7 @@ a.t2sChainCard:focus-visible .t2sChainTitle {
   }
 }
 
-/* Lead picture of the movie, series and person pages: every poster or portrait of the record,
+/* Pictures of the movie, series and person pages: every poster, portrait or backdrop of the record,
    swiped one at a time (lib/swipe-viewer.inc.php). The controls copy the swipe viewer of the
    voice-agent record page. pan-y leaves the vertical scroll to the page and gives the
    horizontal gesture to the viewer; the fixed 2:3 frame keeps the page from jumping when two
@@ -3072,6 +3072,11 @@ a.t2sChainCard:focus-visible .t2sChainTitle {
 .t2sSwipeViewer.t2sSwipeReady img {
   aspect-ratio: 2 / 3;
   object-fit: cover;
+}
+
+/* Backdrops are 16:9; the frame follows. */
+.t2sSwipeBackdrop.t2sSwipeReady img {
+  aspect-ratio: 16 / 9;
 }
 
 .t2sSwipePlay {

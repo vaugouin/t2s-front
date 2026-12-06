@@ -479,8 +479,11 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 			//Hook page.beforefooter: blocks of the plugins at the end of the page. Must stay after the
 			//sections above: a plugin may sum up here what its listeners met on every card of the page.
 			echo f_pluginhtml("page.beforefooter",array("page"=>"movie"));
-			if ($strmoviebackdroppath!="") {
-				echo "<p><a href=\"".$strtmdbimagesoriginalpathbaseurl.$strmoviebackdroppath."\" target=\"_blank\" rel=\"noreferrer\"><img src=\"".$strtmdbimagespathbaseurl.$strmoviebackdroppath."\" alt=\"".$strmovietitleyear."\" title=\"".$strmovietitleyear."\" style=\"background-color: white;\" /></a></p>";
+			//Backdrops: every backdrop of the movie, the record's own first, swiped one at a time (lib/swipe-viewer.inc.php)
+			$arrswipebackdrops=f_swipeviewerpaths($strmoviebackdroppath,$rstempmovie['backdrops'] ?? array());
+			if (count($arrswipebackdrops)>0) {
+				echo f_swipeviewerhtml($arrswipebackdrops,$strtmdbimagespathbaseurl,$strtmdbimagesoriginalpathbaseurl,$strmovietitleyear,array("kind"=>"backdrop","autostart"=>true,"background"=>"white","labels"=>array("previous"=>get_movie_string('lib_image_previous'),"next"=>get_movie_string('lib_image_next'),"start"=>get_movie_string('lib_slideshow_start'),"stop"=>get_movie_string('lib_slideshow_stop'))));
+				echo f_swipeviewerjs();
 			}
 			//The anchor bar is built from the sections seen: it goes before the buffered body
 			$strfichebody=ob_get_clean();

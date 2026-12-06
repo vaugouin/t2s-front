@@ -90,7 +90,7 @@ The code prints JavaScript from inside PHP double-quoted strings, which crosses 
 - The opening transition is a fade: the thumbnails are cropped by the TMDb image server, and PhotoSwipe does not support its zoom transition from such thumbnails.
 - Do not reintroduce a library under a copyleft licence: the repository is MIT.
 
-The lead picture of `movie`, `serie` and `person` is not a gallery but a swipe viewer (`lib/swipe-viewer.inc.php`, no library): posters for works, portraits for persons, read from the `posters` / `portraits` lists of the API record, the record's own picture first. Its controls, thresholds and timing copy the record page of `voice-agent` (`buildSwipeImageViewer()`): change both. Without script it stays the single linked picture.
+The lead picture of `movie`, `serie` and `person`, and the backdrop at the foot of `movie` and `serie`, are not galleries but swipe viewers (`lib/swipe-viewer.inc.php`, no library): posters for works, portraits for persons, backdrops (kind `backdrop`, 16:9) for works, read from the `posters` / `portraits` / `backdrops` lists of the API record, the record's own picture first. Its controls, thresholds and timing copy the record page of `voice-agent` (`buildSwipeImageViewer()`): change both. Without script it stays the single linked picture.
 
 ## Stylesheet cache-busting
 

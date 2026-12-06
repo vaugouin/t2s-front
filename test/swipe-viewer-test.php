@@ -93,8 +93,14 @@ f_check("no raw tag from the title",strpos($strhostile,"<b>"),false);
 f_check("no raw quote breaking the data attribute",preg_match('/data-t2sswipe="[^"]*"/',$strhostile),1);
 f_check("no closing script tag",stripos($strhostile,"</script"),false);
 
+echo "\nBackdrop\n";
+$strbackdrop=f_swipeviewerhtml(array("/a.jpg","/b.jpg"),"u","o","P",array("kind"=>"backdrop"));
+f_check("backdrop class",strpos($strbackdrop,"class=\"t2sSwipeViewer t2sSwipeBackdrop\"")!==false,true);
+f_check("poster has no backdrop class",strpos($strmany,"t2sSwipeBackdrop"),false);
+
 echo "\nScript\n";
 $strjs=f_swipeviewerjs();
+f_check("a second copy leaves a viewer already set up alone",strpos($strjs,"data-t2sswipeinit")!==false,true);
 f_check("one script block",substr_count($strjs,"<script>")===1 && substr_count($strjs,"</script>")===1,true);
 f_nodecheck("the viewer script",preg_replace('#^\s*<script>|</script>\s*$#','',$strjs));
 

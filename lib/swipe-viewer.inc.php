@@ -1,10 +1,10 @@
 <?php
-//Swipe viewer of the lead picture of a movie, series or person page: every poster (movies and
-//series) or every portrait (persons) of the record, one at a time, changed by a swipe, the
-//arrows, the arrow keys or a slideshow. It follows the swipe viewer of the record page of the
+//Swipe viewer of the pictures of a movie, series or person page: every poster (movies and
+//series), every portrait (persons) or every backdrop (movies and series) of the record, one at a
+//time, changed by a swipe, the arrows, the arrow keys or a slideshow. It follows the swipe viewer of the record page of the
 //voice-agent front (same controls, same 40 px swipe threshold, same 2.6 s slideshow, posters
-//waiting for the button, portraits starting on their own unless the visitor asked for reduced
-//motion), so that both fronts show a record's pictures the same way.
+//waiting for the button, portraits and backdrops starting on their own unless the visitor asked
+//for reduced motion), so that both fronts show a record's pictures the same way.
 //
 //Without JavaScript the viewer is the single linked picture the pages showed before: the
 //controls are printed with `hidden` and the script reveals them only when there are at least
@@ -16,8 +16,8 @@
 if (!function_exists('f_swipeviewerpaths')) {
 	function f_swipeviewerpaths($strmainpath,$arrimages) {
 		//Purpose: The TMDb paths the viewer shows, in order
-		//Params:	$strmainpath: POSTER_PATH or PROFILE_PATH of the record, the localized one
-		//			$arrimages: the `posters` or `portraits` list of the API record, rows that
+		//Params:	$strmainpath: POSTER_PATH, PROFILE_PATH or BACKDROP_PATH of the record
+		//			$arrimages: the `posters`, `portraits` or `backdrops` list of the API record, rows that
 		//			carry IMAGE_PATH, ordered by DISPLAY_ORDER; anything else is ignored
 		//Returns: array of distinct non-empty paths. The record's own picture comes first, so
 		//			the page opens on the picture it showed before and the one its social preview
@@ -48,7 +48,9 @@ if (!function_exists('f_swipeviewerhtml')) {
 		//			$strimagebaseurl: TMDb rendition shown in the page (w342)
 		//			$stroriginalbaseurl: TMDb rendition opened by a click (original)
 		//			$stralt: alt and title of the picture, plain text
-		//			$arroptions: "autostart" (bool, slideshow running on arrival), "background"
+		//			$arroptions: "kind" ("poster", the default, for posters and portraits, a
+		//			2:3 frame; "backdrop", a 16:9 frame), "autostart" (bool, slideshow running
+		//			on arrival), "background"
 		//			(CSS colour behind a picture with transparency, "" for none), "labels"
 		//			(array previous, next, start, stop: accessible names of the buttons)
 		//Returns: HTML, "" when there is no picture
@@ -69,7 +71,8 @@ if (!function_exists('f_swipeviewerhtml')) {
 		);
 		$strdata=json_encode($arrdata,JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT);
 		$strhtml="";
-		$strhtml.="<div class=\"t2sSwipeViewer\" data-t2sswipe=\"".htmlspecialchars((string)$strdata,ENT_QUOTES)."\">";
+		$strkindclass=(($arroptions["kind"] ?? "")==="backdrop" ? " t2sSwipeBackdrop" : "");
+		$strhtml.="<div class=\"t2sSwipeViewer".$strkindclass."\" data-t2sswipe=\"".htmlspecialchars((string)$strdata,ENT_QUOTES)."\">";
 		$strhtml.="<a href=\"".htmlspecialchars($stroriginalbaseurl.$arrpaths[0],ENT_QUOTES)."\" target=\"_blank\" rel=\"noreferrer\">";
 		$strhtml.="<img src=\"".htmlspecialchars($strimagebaseurl.$arrpaths[0],ENT_QUOTES)."\" alt=\"".htmlspecialchars((string)$stralt,ENT_QUOTES)."\" title=\"".htmlspecialchars((string)$stralt,ENT_QUOTES)."\" draggable=\"false\"".($strbackground!="" ? " style=\"background-color: ".htmlspecialchars($strbackground,ENT_QUOTES).";\"" : "")." />";
 		$strhtml.="</a>";
@@ -86,8 +89,9 @@ if (!function_exists('f_swipeviewerhtml')) {
 
 if (!function_exists('f_swipeviewerjs')) {
 	function f_swipeviewerjs() {
-		//Purpose: Script of the viewers of the page, printed once after them
-		//Returns: a <script> block. It is a literal: everything that varies per page travels in
+		//Purpose: Script of the viewers printed before it
+		//Returns: a <script> block. A page may print it after each viewer: a viewer already set
+		//			up by an earlier copy is left alone. It is a literal: everything that varies per page travels in
 		//			the data-t2sswipe attribute, so no PHP value is ever interpolated here.
 		return <<<'JS'
 <script>
@@ -98,6 +102,10 @@ if (!function_exists('f_swipeviewerjs')) {
 		return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 	}
 	function init(viewer) {
+		if (viewer.getAttribute("data-t2sswipeinit")) {
+			return;
+		}
+		viewer.setAttribute("data-t2sswipeinit", "1");
 		var data;
 		try {
 			data = JSON.parse(viewer.getAttribute("data-t2sswipe") || "{}");
