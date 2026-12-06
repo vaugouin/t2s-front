@@ -110,4 +110,32 @@ if (!function_exists('f_envinit')) {
 		env_load(__DIR__."/../.env");
 	}
 }
+
+if (!function_exists('f_envbool')) {
+	function f_envbool($strkey,$intdefault=false) {
+		//Purpose: Read a yes / no setting of .env
+		//Params:	$strkey: name of the variable
+		//			$intdefault: value when the variable is absent or empty
+		//Returns: true for 1, true, yes or on (any case), false for 0, false, no or off, the
+		//			default for anything else, so that a typo never turns a setting on.
+		$strvalue=strtolower(trim((string)env($strkey,"")));
+		if (in_array($strvalue,array("1","true","yes","on"),true)) {
+			return true;
+		}
+		if (in_array($strvalue,array("0","false","no","off"),true)) {
+			return false;
+		}
+		return (bool)$intdefault;
+	}
+}
+
+if (!function_exists('f_tmdbincludeadult')) {
+	function f_tmdbincludeadult() {
+		//Purpose: Value of the include_adult parameter of the TMDb searches (movies, series,
+		//			persons), from T2S_TMDB_INCLUDE_ADULT in .env
+		//Returns: "true" or "false". Absent from .env means "false": adult titles and persons
+		//			are left out of the searches unless the site asks for them.
+		return f_envbool("T2S_TMDB_INCLUDE_ADULT",false) ? "true" : "false";
+	}
+}
 ?>

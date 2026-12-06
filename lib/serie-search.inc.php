@@ -30,7 +30,7 @@ if ($intdbavailable) {
 		while ($intencore) {
 			//Search serie from the TMDb API
 			//$strtmdbapisearchserieurl="3/search/serie?query=".urlencode($strsearch)."&include_adult=true&language=".$strlanguagecountry."&page=".$lngpage;
-			$strtmdbapisearchserieurl="3/search/tv?query=".urlencode($strsearch)."&include_adult=true&language=".$struilang."&page=".$lngpage;
+			$strtmdbapisearchserieurl="3/search/tv?query=".urlencode($strsearch)."&include_adult=".f_tmdbincludeadult()."&language=".$struilang."&page=".$lngpage;
 			if ($intdebug) {
 				echo "<br />\$strtmdbapisearchserieurl=$strtmdbapisearchserieurl";
 			}

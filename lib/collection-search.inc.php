@@ -29,7 +29,7 @@ if ($intdbavailable) {
 		while ($intencore) {
 			//Search collection from the TMDb API
 			//$strtmdbapisearchcollectionurl="3/search/collection?query=".urlencode($strsearch)."&include_adult=true&language=".$strlanguagecountry."&page=1";
-			$strtmdbapisearchcollectionurl="3/search/collection?query=".urlencode($strsearch)."&include_adult=true&language=".$struilang."&page=1";
+			$strtmdbapisearchcollectionurl="3/search/collection?query=".urlencode($strsearch)."&include_adult=".f_tmdbincludeadult()."&language=".$struilang."&page=1";
 			if ($intdebug) {
 				echo "<br />\$strtmdbapisearchcollectionurl=$strtmdbapisearchcollectionurl";
 			}

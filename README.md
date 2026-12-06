@@ -59,7 +59,7 @@ Nothing secret is tracked. Three files are created at deployment time from the e
 
 | File to create | From | Holds |
 |---|---|---|
-| `.env` | `.env.example` | URL prefixes, default language, public base URL, address of the source repository, Text2SQL API URLs and key, search timeout. Every variable the code reads is listed in `.env.example` |
+| `.env` | `.env.example` | URL prefixes, default language, public base URL, address of the source repository, Text2SQL API URLs and key, search timeout, adult content in the TMDb searches (`T2S_TMDB_INCLUDE_ADULT`, off unless set to `true`). Every variable the code reads is listed in `.env.example` |
 | `lib/database/global-light-secrets.inc.php` | `lib/database/global-light-secrets.inc.php.example` | TMDb API key and token, the `f_env()` host switch |
 | `lib/database/database.inc.php` | `lib/database/database.inc.php.example` | MariaDB host, database name, read-only and read-write accounts |
 
@@ -223,6 +223,7 @@ php test/api-version-test.php
 php test/award-format-test.php
 php test/reception-format-test.php
 php test/byok-test.php
+php test/env-test.php
 php test/feedback-test.php                # needs node on the PATH for one check
 php test/image-gallery-test.php
 php test/open-credits-format-test.php

@@ -31,7 +31,7 @@ if ($intdbavailable) {
 		while ($intencore) {
 			//Search person from the TMDb API
 			//$strtmdbapisearchpersonurl="3/search/person?query=".urlencode($strsearch)."&include_adult=true&language=".$strlanguagecountry."&page=".$lngpage;
-			$strtmdbapisearchpersonurl="3/search/person?query=".urlencode($strsearch)."&include_adult=true&language=".$struilang."&page=".$lngpage;
+			$strtmdbapisearchpersonurl="3/search/person?query=".urlencode($strsearch)."&include_adult=".f_tmdbincludeadult()."&language=".$struilang."&page=".$lngpage;
 			if ($intdebug) {
 				echo "<br />\$strtmdbapisearchpersonurl=$strtmdbapisearchpersonurl";
 			}
@@ -182,7 +182,7 @@ if ($intdbavailable) {
 			if ($lngpersonid==0) {
 				//Id not already known for this person
 				$lngpage=1;
-				$strtmdbapisearchpersonurl="3/search/person?query=".urlencode($strpersonname)."&include_adult=true&language=".$struilang."&page=".$lngpage;
+				$strtmdbapisearchpersonurl="3/search/person?query=".urlencode($strpersonname)."&include_adult=".f_tmdbincludeadult()."&language=".$struilang."&page=".$lngpage;
 				if ($intdebug) {
 					echo "<br />\$strtmdbapisearchpersonurl=$strtmdbapisearchpersonurl";
 				}

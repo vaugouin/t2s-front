@@ -30,7 +30,7 @@ if ($intdbavailable) {
 		while ($intencore) {
 			//Search movie from the TMDb API
 			//$strtmdbapisearchmovieurl="3/search/movie?query=".urlencode($strsearch)."&include_adult=true&language=".$strlanguagecountry."&page=".$lngpage;
-			$strtmdbapisearchmovieurl="3/search/movie?query=".urlencode($strsearch)."&include_adult=true&language=".$struilang."&page=".$lngpage;
+			$strtmdbapisearchmovieurl="3/search/movie?query=".urlencode($strsearch)."&include_adult=".f_tmdbincludeadult()."&language=".$struilang."&page=".$lngpage;
 			if ($intdebug) {
 				echo "<br />\$strtmdbapisearchmovieurl=$strtmdbapisearchmovieurl";
 			}
