@@ -185,9 +185,9 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 
 	//Every credit of the episode, one row per person
 	echo f_moviesectionopen("cast","🎭",get_movie_string('lib_episode_cast'));
-	echo f_apicreditstable($rstempepisode['credits'] ?? array(),"cast",(bool)$intprivate,"serie");
+	echo f_apicreditstable(f_apirecordcredits($rstempepisode),"cast",(bool)$intprivate,"serie");
 	echo f_moviesectionopen("crew","🛠️",get_movie_string('lib_episode_crew'));
-	echo f_apicreditstable($rstempepisode['credits'] ?? array(),"crew",(bool)$intprivate,"serie");
+	echo f_apicreditstable(f_apirecordcredits($rstempepisode),"crew",(bool)$intprivate,"serie");
 
 	//Hook entity.sections: sections added by the plugins after the core sections
 	echo f_pluginhtml("entity.sections",array("type"=>"episode","id"=>$lngepisodeid,"serieid"=>$lngserieid));

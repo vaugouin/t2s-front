@@ -164,6 +164,14 @@ f_check("one row per work, credits joined, AKA, rating, suffix under each row",$
 	."<strong><a href=\"serie.php?serieid=8\">S (1990-1991)</a></strong> : Self<br />[s8]</tr></table>");
 f_check("hooks called once per work",$arrhookcalls,array("list.row.prefix:603","list.row.suffix:603","list.row.prefix:8","list.row.suffix:8"));
 
+echo "\nCredits of a record\n";
+$arrcastrow=array("ID_PERSON"=>1,"PERSON_NAME"=>"A","CREDIT_TYPE"=>"cast","CAST_CHARACTER"=>"X");
+$arrcrewrow=array("ID_PERSON"=>2,"PERSON_NAME"=>"B","CREW_JOB"=>"Director");
+f_check("credits list served: used as is",f_apirecordcredits(array("credits"=>array($arrcastrow),"cast"=>array($arrcastrow,$arrcastrow))),array($arrcastrow));
+f_check("older API: cast then crew, type filled when missing",f_apirecordcredits(array("crew"=>array($arrcrewrow),"cast"=>array($arrcastrow))),array($arrcastrow,$arrcrewrow+array("CREDIT_TYPE"=>"crew")));
+f_check("no credits at all",f_apirecordcredits(array("ID_MOVIE"=>1)),array());
+f_check("not a record",f_apirecordcredits(null),array());
+
 echo "\n".$lngchecks." checks, ".$lngfailures." failure(s)\n";
 exit($lngfailures>0 ? 1 : 0);
 ?>

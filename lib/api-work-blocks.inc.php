@@ -114,6 +114,38 @@ if (!function_exists('f_apiomdbhtml')) {
 	}
 }
 
+if (!function_exists('f_apirecordcredits')) {
+	//Purpose: the credits of a movie, series, season or episode record, for f_apicreditstable()
+	//Params: $arrrecord the record served by the API (page_details=1)
+	//Returns: its `credits` list (cast then crew). An API older than that list serves the same
+	//	rows, each with its CREDIT_TYPE, as two lists, `cast` and `crew`: they are joined in that
+	//	order. Without this the Cast and Crew sections came out empty on a server whose API is
+	//	held at an older version because its database lacks the newer credit tables (2026-12-06:
+	//	The Big Lebowski, 35 cast and 30 crew rows served, none drawn).
+	function f_apirecordcredits($arrrecord) {
+		if (!is_array($arrrecord)) {
+			return array();
+		}
+		if (isset($arrrecord['credits']) && is_array($arrrecord['credits'])) {
+			return $arrrecord['credits'];
+		}
+		$arrcredits=array();
+		foreach (array('cast','crew') as $strtype) {
+			if (isset($arrrecord[$strtype]) && is_array($arrrecord[$strtype])) {
+				foreach ($arrrecord[$strtype] as $arrcredit) {
+					if (is_array($arrcredit)) {
+						if (($arrcredit['CREDIT_TYPE'] ?? '')==='') {
+							$arrcredit['CREDIT_TYPE']=$strtype;
+						}
+						$arrcredits[]=$arrcredit;
+					}
+				}
+			}
+		}
+		return $arrcredits;
+	}
+}
+
 if (!function_exists('f_apicreditstable')) {
 	//Purpose: the cast or crew table of a movie or a series page: one row per person, the
 	//	consecutive credits of one person joined on the same row, as the page always drew them

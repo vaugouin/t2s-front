@@ -450,9 +450,9 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 
 			//Every credit, one row per person, the credits of a person joined on its row
 			echo f_moviesectionopen("cast","🎭",get_movie_string('lib_movie_cast'));
-			echo f_apicreditstable($rstempmovie['credits'] ?? array(),"cast",(bool)$intprivate,"movie");
+			echo f_apicreditstable(f_apirecordcredits($rstempmovie),"cast",(bool)$intprivate,"movie");
 			echo f_moviesectionopen("crew","🛠️",get_movie_string('lib_movie_crew'));
-			echo f_apicreditstable($rstempmovie['credits'] ?? array(),"crew",(bool)$intprivate,"movie");
+			echo f_apicreditstable(f_apirecordcredits($rstempmovie),"crew",(bool)$intprivate,"movie");
 
 			echo f_moviesectionclose();
 

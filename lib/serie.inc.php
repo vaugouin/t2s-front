@@ -347,9 +347,9 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 
 			//Every credit, one row per person, the credits of a person joined on its row
 			echo f_moviesectionopen("cast","🎭",get_movie_string('lib_serie_cast'));
-			echo f_apicreditstable($rstempserie['credits'] ?? array(),"cast",(bool)$intprivate,"serie");
+			echo f_apicreditstable(f_apirecordcredits($rstempserie),"cast",(bool)$intprivate,"serie");
 			echo f_moviesectionopen("crew","🛠️",get_movie_string('lib_serie_crew'));
-			echo f_apicreditstable($rstempserie['credits'] ?? array(),"crew",(bool)$intprivate,"serie");
+			echo f_apicreditstable(f_apirecordcredits($rstempserie),"crew",(bool)$intprivate,"serie");
 			echo f_moviesectionclose();
 
 			//Previous / next member in the collection (a movie or a series), folded
