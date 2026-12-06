@@ -4573,13 +4573,20 @@ include_once(__DIR__."/byok.inc.php");
 $intbyok=$arrprefixstate["byok"];
 if ($intbyok) {
 	$stropenaiapikey=f_byokcookiekey($_COOKIE);
-	//What a demo visitor cannot choose. The API colour is the one written at the top of this file
-	//($strtext2sqlapicolor): the parameter and the cookie are ignored, wherever they are read. Only
-	//OpenAI models are offered, since another provider would be paid with the site's own key.
-	unset($_GET['apicolor'],$_POST['apicolor'],$_COOKIE['apicolor']);
+	//What a demo visitor cannot choose: only OpenAI models are offered, since another provider
+	//would be paid with the site's own key. The API colour is locked below, as in public mode.
 	$arrallowedmodels=f_byokopenaimodels($arrallowedmodels);
 	$arrallowedcomplexmodels=f_byokopenaimodels($arrallowedcomplexmodels);
 	$arrallowedresultentitymodels=f_byokopenaimodels($arrallowedresultentitymodels);
+}
+
+//The API colour is a choice of private mode only. Public and demo pages always call the default
+//slot written at the top of this file ($strtext2sqlapicolor), which the switch of the clients
+//moves to the live instance: the parameter and the cookie are ignored, wherever they are read.
+//A visitor who once picked the other slot would otherwise stay on it after a switch, on an
+//instance that is about to be restarted.
+if (!$intprivate || !empty($intbyok)) {
+	unset($_GET['apicolor'],$_POST['apicolor'],$_REQUEST['apicolor'],$_COOKIE['apicolor']);
 }
 
 //Private mode can also call one of the API instances by name (blue, green, violet, brown), not only

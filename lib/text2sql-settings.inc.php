@@ -228,9 +228,9 @@ if ($intdbavailable) {
 		}
 	}
 
-	//Demo mode: no colour choice (global-light.inc.php ignores it). Private mode lists the
-	//instances above instead of the two slots.
-	$arrcolors=(empty($intbyok) && !($intprivate && count($arrtext2sqlapiinstances)>0) ? array("Blue","Green") : array());
+	//Public and demo modes: no colour choice (global-light.inc.php ignores it). Private mode lists
+	//the instances above, or the two slots when no instance list is configured.
+	$arrcolors=($intprivate && empty($intbyok) && count($arrtext2sqlapiinstances)==0 ? array("Blue","Green") : array());
 	if (count($arrcolors)>0) {
 		echo "<div style=\"margin-top:8px;\"><strong>API color</strong></div>";
 	}
