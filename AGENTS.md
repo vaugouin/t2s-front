@@ -32,7 +32,7 @@ The repository is public. The database, its schema files, the crawlers, the API 
 - Includes are always written `__DIR__."/..."`. Do not introduce relative includes or an autoloader.
 - Paths in the pages assume the layout described in `README.md`: `../css/...` for the stylesheet, `/images/...` for shared images, `images/...` for the images in `html/app/images/`.
 
-Because `global-light.inc.php` opens a connection when it loads, **nothing inside it can be tested on its own**. A helper worth a test belongs in a side-effect-free file that can be `require`d alone (`private-mode`, `plugins`, `env`, `vision-image`, `feedback-ui`, `samples-format`, `social-ids`, `wikipedia-md`, `work-properties-*`, `movie-sections`, `t2s-representation`, `api-version`, `api-client`, `api-blocks`, `image-gallery`, `private-mode`). When you extract a helper, put it in such a file.
+Because `global-light.inc.php` opens a connection when it loads, **nothing inside it can be tested on its own**. A helper worth a test belongs in a side-effect-free file that can be `require`d alone (`private-mode`, `plugins`, `env`, `vision-image`, `feedback-ui`, `samples-format`, `social-ids`, `wikipedia-md`, `work-properties-*`, `movie-sections`, `t2s-representation`, `api-version`, `api-client`, `api-blocks`, `image-gallery`, `swipe-viewer`, `private-mode`). When you extract a helper, put it in such a file.
 
 ## Code conventions
 
@@ -89,6 +89,8 @@ The code prints JavaScript from inside PHP double-quoted strings, which crosses 
 - The version is pinned in `f_galleryphotoswipeversion()`. Never load `@latest`.
 - The opening transition is a fade: the thumbnails are cropped by the TMDb image server, and PhotoSwipe does not support its zoom transition from such thumbnails.
 - Do not reintroduce a library under a copyleft licence: the repository is MIT.
+
+The lead picture of `movie`, `serie` and `person` is not a gallery but a swipe viewer (`lib/swipe-viewer.inc.php`, no library): posters for works, portraits for persons, read from the `posters` / `portraits` lists of the API record, the record's own picture first. Its controls, thresholds and timing copy the record page of `voice-agent` (`buildSwipeImageViewer()`): change both. Without script it stays the single linked picture.
 
 ## Stylesheet cache-busting
 

@@ -7,6 +7,7 @@ $intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 include_once(__DIR__."/award-format.inc.php");
+include_once(__DIR__."/swipe-viewer.inc.php");
 include_once(__DIR__."/social-ids.inc.php");
 include_once(__DIR__."/movie-sections.inc.php");
 include_once(__DIR__."/api-work-blocks.inc.php");
@@ -105,12 +106,11 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 			if ($strpersonknownfordepartment!="") {
 				echo "<h2>".$strpersonknownfordepartment."</h2>";
 			}
-			if ($strpersonprofilepath!="") {
-				echo "<p>";
-				echo "<a href=\"".$strtmdbimagesoriginalpathbaseurl.$strpersonprofilepath."\" target=\"_blank\" rel=\"noreferrer\">";
-				echo "<img src=\"".$strtmdbimagespathbaseurl.$strpersonprofilepath."\" alt=\"".$strpersonname."\" title=\"".$strpersonname."\" />";
-				echo "</a>";
-				echo "</p>";
+			//Lead picture: every portrait of the person, the record's own first, swiped one at a time (lib/swipe-viewer.inc.php)
+			$arrswipepaths=f_swipeviewerpaths($strpersonprofilepath,$rstempperson['portraits'] ?? array());
+			if (count($arrswipepaths)>0) {
+				echo f_swipeviewerhtml($arrswipepaths,$strtmdbimagespathbaseurl,$strtmdbimagesoriginalpathbaseurl,$strpersonname,array("autostart"=>true,"background"=>"","labels"=>array("previous"=>get_movie_string('lib_image_previous'),"next"=>get_movie_string('lib_image_next'),"start"=>get_movie_string('lib_slideshow_start'),"stop"=>get_movie_string('lib_slideshow_stop'))));
+				echo f_swipeviewerjs();
 			}
 			echo "<p>";
 			echo "<a href=\"images.php?personid=".$lngpersonid."\">";

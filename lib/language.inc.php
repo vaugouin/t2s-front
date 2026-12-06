@@ -192,6 +192,10 @@ $movie_strings = [
 
         // Movie Page Labels
         'lib_movie_all_images' => 'All images for this movie',
+        'lib_image_previous' => 'Previous image',
+        'lib_image_next' => 'Next image',
+        'lib_slideshow_start' => 'Start slideshow',
+        'lib_slideshow_stop' => 'Stop slideshow',
         'lib_movie_all_videos' => 'All videos for this movie',
         'lib_movie_captioned_screenshots' => 'Captioned screenshots, in the order of the film',
         'lib_movie_wikidata_type' => 'Type',
@@ -919,6 +923,10 @@ $movie_strings = [
 
         // Movie Page Labels
         'lib_movie_all_images' => 'Toutes les images pour ce film',
+        'lib_image_previous' => 'Image précédente',
+        'lib_image_next' => 'Image suivante',
+        'lib_slideshow_start' => 'Lancer le diaporama',
+        'lib_slideshow_stop' => 'Arrêter le diaporama',
         'lib_movie_all_videos' => 'Toutes les vidéos pour ce film',
         'lib_movie_captioned_screenshots' => 'Captures d\'écran légendées, dans l\'ordre du film',
         'lib_movie_wikidata_type' => 'Type',

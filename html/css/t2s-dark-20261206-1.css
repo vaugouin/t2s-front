@@ -3039,3 +3039,107 @@ a.t2sChainCard:focus-visible .t2sChainTitle {
     transition: none;
   }
 }
+
+/* Lead picture of the movie, series and person pages: every poster or portrait of the record,
+   swiped one at a time (lib/swipe-viewer.inc.php). The controls copy the swipe viewer of the
+   voice-agent record page. pan-y leaves the vertical scroll to the page and gives the
+   horizontal gesture to the viewer; the fixed 2:3 frame keeps the page from jumping when two
+   pictures of slightly different sizes follow each other. */
+.t2sSwipeViewer {
+  position: relative;
+  display: inline-block;
+  width: 342px;
+  max-width: 100%;
+  margin: 1em 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #111111;
+  vertical-align: top;
+}
+
+.t2sSwipeViewer img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.t2sSwipeViewer.t2sSwipeReady {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.t2sSwipeViewer.t2sSwipeReady img {
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+}
+
+.t2sSwipePlay {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 999px;
+  color: #ffffff;
+  background: rgb(0 0 0 / 62%);
+  font-size: 0.9rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.t2sSwipeNav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 6px;
+  color: #ffffff;
+  background: rgb(0 0 0 / 52%);
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 1;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.t2sSwipePlay:hover,
+.t2sSwipeNav:hover {
+  background: rgb(3 218 198 / 22%);
+}
+
+.t2sSwipePrev {
+  left: 8px;
+}
+
+.t2sSwipeNext {
+  right: 8px;
+}
+
+.t2sSwipeCounter {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
+  padding: 4px 8px;
+  border-radius: 999px;
+  color: #ffffff;
+  background: rgb(0 0 0 / 62%);
+  font-size: 0.78rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.t2sSwipeViewer [hidden] {
+  display: none;
+}
