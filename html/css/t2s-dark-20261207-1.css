@@ -3074,7 +3074,16 @@ a.t2sChainCard:focus-visible .t2sChainTitle {
   object-fit: cover;
 }
 
-/* Backdrops are 16:9; the frame follows. */
+/* Backdrops are 16:9; the frame follows. They are shown 780 px wide (the TMDb w780 rendition,
+   so the picture stays sharp) and shrink with the page below that, down to a phone's width:
+   max-width keeps the viewer inside its column, and block display gives it a line of its own. */
+.t2sSwipeViewer.t2sSwipeBackdrop {
+  display: block;
+  width: 780px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
 .t2sSwipeBackdrop.t2sSwipeReady img {
   aspect-ratio: 16 / 9;
 }

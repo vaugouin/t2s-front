@@ -45,7 +45,7 @@ if (!function_exists('f_swipeviewerhtml')) {
 	function f_swipeviewerhtml($arrpaths,$strimagebaseurl,$stroriginalbaseurl,$stralt,$arroptions=array()) {
 		//Purpose: Markup of the viewer
 		//Params:	$arrpaths: from f_swipeviewerpaths()
-		//			$strimagebaseurl: TMDb rendition shown in the page (w342)
+		//			$strimagebaseurl: TMDb rendition shown in the page (w342; w780 for backdrops)
 		//			$stroriginalbaseurl: TMDb rendition opened by a click (original)
 		//			$stralt: alt and title of the picture, plain text
 		//			$arroptions: "kind" ("poster", the default, for posters and portraits, a

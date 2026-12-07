@@ -482,7 +482,7 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 			//Backdrops: every backdrop of the movie, the record's own first, swiped one at a time (lib/swipe-viewer.inc.php)
 			$arrswipebackdrops=f_swipeviewerpaths($strmoviebackdroppath,$rstempmovie['backdrops'] ?? array());
 			if (count($arrswipebackdrops)>0) {
-				echo f_swipeviewerhtml($arrswipebackdrops,$strtmdbimagespathbaseurl,$strtmdbimagesoriginalpathbaseurl,$strmovietitleyear,array("kind"=>"backdrop","autostart"=>true,"background"=>"white","labels"=>array("previous"=>get_movie_string('lib_image_previous'),"next"=>get_movie_string('lib_image_next'),"start"=>get_movie_string('lib_slideshow_start'),"stop"=>get_movie_string('lib_slideshow_stop'))));
+				echo f_swipeviewerhtml($arrswipebackdrops,$strtmdbbackdropimagespathbaseurl,$strtmdbimagesoriginalpathbaseurl,$strmovietitleyear,array("kind"=>"backdrop","autostart"=>true,"background"=>"white","labels"=>array("previous"=>get_movie_string('lib_image_previous'),"next"=>get_movie_string('lib_image_next'),"start"=>get_movie_string('lib_slideshow_start'),"stop"=>get_movie_string('lib_slideshow_stop'))));
 				echo f_swipeviewerjs();
 			}
 			//The anchor bar is built from the sections seen: it goes before the buffered body

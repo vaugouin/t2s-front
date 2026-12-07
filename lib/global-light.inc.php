@@ -249,6 +249,9 @@ if (!function_exists('f_sitename')) {
 $strtmdbimagespathbaseurl="https://image.tmdb.org/t/p/w342";
 $strtmdbimagesoriginalpathbaseurl="https://image.tmdb.org/t/p/original";
 //$strtmdbimagespathbaseurl="https://image.tmdb.org/t/p/w780";
+//Backdrops of the movie and series pages are shown 780 px wide (narrower on a phone, see the
+//.t2sSwipeBackdrop rule of the stylesheet): the w342 rendition would be blurred at that size.
+$strtmdbbackdropimagespathbaseurl="https://image.tmdb.org/t/p/w780";
 $strtmdbpersonimagespathbaseurl="https://media.themoviedb.org/t/p/w64_and_h64_face";
 $strtmdbpersonimagespathbaseurl185="https://media.themoviedb.org/t/p/w185";
 //Cast and crew lists: the same square face crop at twice the size, displayed at 64x64 (sharper).
@@ -4426,7 +4429,7 @@ function f_headerdisplay($strtitle="",$strh1extra="",$arrsocial=array()) {
     echo "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">";
     echo "<title>".$strtitle." - ".htmlspecialchars(f_sitename(),ENT_QUOTES,'UTF-8')."</title>";
     f_socialmetadisplay($strtitle,$arrsocial);
-    echo "<link rel=\"stylesheet\" href=\"../css/t2s-dark-20261206-2.css\">";
+    echo "<link rel=\"stylesheet\" href=\"../css/t2s-dark-20261207-1.css\">";
 	//In <head> so it exists before any card image loads. A Wikipedia image more
 	//than 5% away from 2:3 gets t2s-media-fit on its frame (shown whole, dark background).
 	echo "<script>function f_wikifit(img){var w=img.naturalWidth,h=img.naturalHeight;if(w&&h&&Math.abs(w/h-2/3)>2/3*0.05&&img.parentNode){img.parentNode.classList.add('t2s-media-fit');}}</script>";
