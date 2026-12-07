@@ -7,6 +7,7 @@ $intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 include_once(__DIR__."/movie-sections.inc.php");
+include_once(__DIR__."/api-list-pagination.inc.php");
 
 {
 	$lngtopicid=f_apirequestlong("topicid");
@@ -14,11 +15,11 @@ include_once(__DIR__."/movie-sections.inc.php");
 	$intfound=false;
 
 	if ($lngtopicid>0) {
-		//The record and the first page of its lists come in one call. It is asked in English
+		//The record and the first page of 50 rows of each of its lists (see lib/api-list-pagination.inc.php) come in one call. It is asked in English
 		//with the French columns kept: the name of the topic follows the language of the page,
 		//the titles and the posters of the lists are the stored ones in both languages.
 		$strapipath="/topics/".$lngtopicid;
-		$arrapiquery=array("ui_language"=>"en","fr_columns"=>"keep","rows_per_page"=>T2S_API_ROWS_PER_PAGE);
+		$arrapiquery=array("ui_language"=>"en","fr_columns"=>"keep","rows_per_page"=>T2S_API_LIST_ROWS_PER_PAGE);
 		$rstemp=f_apiget($strapipath,$arrapiquery,$inthttpcode,$strapierror);
 		if (is_array($rstemp)) {
 			$intfound=true;
@@ -95,21 +96,27 @@ include_once(__DIR__."/movie-sections.inc.php");
 				echo f_apiwikipediablock(f_apiget("/wikipedia/".$strtopicwikidataid,array("ui_language"=>$struilang)),$struilang,f_apiwikipediastrings());
 			}
 
-			echo f_moviesectionopen("movies","🎬",get_movie_string('lib_movies_section').": ".f_apicollectiontotal($rstemp,"movies"),1);
+			$arrlistmovies=f_apilistpage($strapipath,$arrapiquery,"movies",$rstemp,"movie_page","t2stopic.php",array("topicid"=>$lngtopicid),"movies");
+			echo f_moviesectionopen("movies","🎬",get_movie_string('lib_movies_section').": ".$arrlistmovies["total"],1);
+			echo $arrlistmovies["nav"];
 			echo "<table>";
-			foreach (f_apicollectionall($strapipath,$arrapiquery,"movies",$rstemp) as $rstempmovie) {
+			foreach ($arrlistmovies["rows"] as $rstempmovie) {
 				$strmovietitle=(string)($rstempmovie['MOVIE_TITLE'] ?? '');
 				f_movielistdisplay($rstempmovie['ID_MOVIE'] ?? 0,$strmovietitle,$strmovietitle,"",(string)($rstempmovie['DAT_RELEASE'] ?? ''),(string)($rstempmovie['ID_IMDB'] ?? ''),$rstempmovie['IMDB_RATING'] ?? '',"",(string)($rstempmovie['POSTER_PATH'] ?? ''),"",3,0,"float",$rstempmovie['IMDB_VOTES'] ?? 0);
 			}
 			echo "</table>";
+			echo $arrlistmovies["nav"];
 
-			echo f_moviesectionopen("series","📺",get_movie_string('lib_tv_shows_section').": ".f_apicollectiontotal($rstemp,"series"),1);
+			$arrlistseries=f_apilistpage($strapipath,$arrapiquery,"series",$rstemp,"serie_page","t2stopic.php",array("topicid"=>$lngtopicid),"series");
+			echo f_moviesectionopen("series","📺",get_movie_string('lib_tv_shows_section').": ".$arrlistseries["total"],1);
+			echo $arrlistseries["nav"];
 			echo "<table>";
-			foreach (f_apicollectionall($strapipath,$arrapiquery,"series",$rstemp) as $rstempserierow) {
+			foreach ($arrlistseries["rows"] as $rstempserierow) {
 				$strserietitle=(string)($rstempserierow['SERIE_TITLE'] ?? '');
 				f_serielistdisplay($rstempserierow['ID_SERIE'] ?? 0,$strserietitle,$strserietitle,"",(string)($rstempserierow['DAT_FIRST_AIR'] ?? ''),(string)($rstempserierow['DAT_LAST_AIR'] ?? ''),(string)($rstempserierow['ID_IMDB'] ?? ''),$rstempserierow['IMDB_RATING'] ?? '',"",(string)($rstempserierow['POSTER_PATH'] ?? ''),"",3,0,"float",$rstempserierow['IMDB_VOTES'] ?? 0);
 			}
 			echo "</table>";
+			echo $arrlistseries["nav"];
 			echo f_moviesectionclose();
 
 			//Hook page.beforefooter: blocks of the plugins at the end of the page

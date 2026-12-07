@@ -219,6 +219,7 @@ There is no framework and nothing to install. The tests are plain PHP scripts, r
 ```bash
 php test/api-blocks-test.php
 php test/api-client-test.php
+php test/api-list-pagination-test.php
 php test/api-version-test.php
 php test/award-format-test.php
 php test/reception-format-test.php

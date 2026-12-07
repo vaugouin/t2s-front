@@ -8,6 +8,7 @@ include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 include_once(__DIR__."/movie-sections.inc.php");
 include_once(__DIR__."/work-properties-format.inc.php");
+include_once(__DIR__."/api-list-pagination.inc.php");
 
 if (!function_exists('f_sourceworklabel')) {
 	function f_sourceworklabel($strprefix, $strvalue) {
@@ -70,11 +71,11 @@ if (!function_exists('f_sourceworkpaginationhtml')) {
 		// ID_SOURCE_WORK ne soit jamais reattribue (meme regle que les lieux) : une oeuvre retiree
 		// ne doit donc pas s'afficher.
 		//The record and its two lists come in one call, asked in English with the French columns
-		//kept (the sheet shows the name in both languages), the adaptations most recent first. The
-		//lists come whole and are cut into the pages of this sheet here. The API answers 404 for a
+		//kept (the sheet shows the name in both languages), the adaptations most recent first. Each
+		//list comes one page of 50 rows at a time (see lib/api-list-pagination.inc.php). The API answers 404 for a
 		//work that left the perimeter, whose identifier is kept so that it is never given again.
 		$strapipath="/sourceworks/".$lngsourceworkid;
-		$arrapiquery=array("ui_language"=>"en","fr_columns"=>"keep","sort"=>"recent","rows_per_page"=>T2S_API_ROWS_PER_PAGE);
+		$arrapiquery=array("ui_language"=>"en","fr_columns"=>"keep","sort"=>"recent","rows_per_page"=>T2S_API_LIST_ROWS_PER_PAGE);
 		$rstemp=f_apiget($strapipath,$arrapiquery,$inthttpcode,$strapierror);
 		if (is_array($rstemp)) {
 			$intfound=true;
@@ -182,7 +183,7 @@ if (!function_exists('f_sourceworkpaginationhtml')) {
 
 			// Les adaptations, films puis series, chacune paginee de son cote (Dracula compte
 			// plusieurs centaines de films) : movie_page et serie_page voyagent ensemble.
-			$lngsourceworkrowsperpage=50;
+			$lngsourceworkrowsperpage=T2S_API_LIST_ROWS_PER_PAGE;
 			$lngmoviepage=max(1, f_apirequestlong("movie_page"));
 			$lngseriepage=max(1, f_apirequestlong("serie_page"));
 
@@ -196,8 +197,10 @@ if (!function_exists('f_sourceworkpaginationhtml')) {
 
 			echo f_moviesectionopen("sourcework-movies","🎬",get_movie_string('lib_sourcework_movies').": ".$lngmoviecount,1);
 			echo "<table>";
-			//The rows of this page of the sheet, cut from the whole list
-			foreach (array_slice(f_apicollectionall($strapipath,$arrapiquery,"movies",$rstemp),(int)$arrmoviepageinfo["offset"],(int)$arrmoviepageinfo["rows_per_page"]) as $rstempmovie) {
+			//The rows of this page of the sheet: page 1 came with the record, another is read alone
+			$lngworkpage=(int)$arrmoviepageinfo["page"];
+			$arrworkrows=($lngworkpage>1 ? f_apicollectionpage($strapipath,$arrapiquery,"movies",$lngworkpage,$lngsourceworkrowsperpage,$lngworkpagetotal) : array_slice((array)($rstemp["movies"] ?? array()),0,$lngsourceworkrowsperpage));
+			foreach ($arrworkrows as $rstempmovie) {
 				$strmovietitle=(string)($rstempmovie['MOVIE_TITLE'] ?? '');
 				f_movielistdisplay($rstempmovie['ID_MOVIE'] ?? 0,$strmovietitle,$strmovietitle,"",(string)($rstempmovie['DAT_RELEASE'] ?? ''),(string)($rstempmovie['ID_IMDB'] ?? ''),$rstempmovie['IMDB_RATING'] ?? '',"",(string)($rstempmovie['POSTER_PATH'] ?? ''),"",3,0,"float",$rstempmovie['IMDB_VOTES'] ?? 0);
 			}
@@ -206,8 +209,10 @@ if (!function_exists('f_sourceworkpaginationhtml')) {
 
 			echo f_moviesectionopen("sourcework-series","📺",get_movie_string('lib_sourcework_series').": ".$lngseriecount,1);
 			echo "<table>";
-			//The rows of this page of the sheet, cut from the whole list
-			foreach (array_slice(f_apicollectionall($strapipath,$arrapiquery,"series",$rstemp),(int)$arrseriepageinfo["offset"],(int)$arrseriepageinfo["rows_per_page"]) as $rstempserierow) {
+			//The rows of this page of the sheet: page 1 came with the record, another is read alone
+			$lngworkpage=(int)$arrseriepageinfo["page"];
+			$arrworkrows=($lngworkpage>1 ? f_apicollectionpage($strapipath,$arrapiquery,"series",$lngworkpage,$lngsourceworkrowsperpage,$lngworkpagetotal) : array_slice((array)($rstemp["series"] ?? array()),0,$lngsourceworkrowsperpage));
+			foreach ($arrworkrows as $rstempserierow) {
 				$strserietitle=(string)($rstempserierow['SERIE_TITLE'] ?? '');
 				f_serielistdisplay($rstempserierow['ID_SERIE'] ?? 0,$strserietitle,$strserietitle,"",(string)($rstempserierow['DAT_FIRST_AIR'] ?? ''),(string)($rstempserierow['DAT_LAST_AIR'] ?? ''),(string)($rstempserierow['ID_IMDB'] ?? ''),$rstempserierow['IMDB_RATING'] ?? '',"",(string)($rstempserierow['POSTER_PATH'] ?? ''),"",3,0,"float",$rstempserierow['IMDB_VOTES'] ?? 0);
 			}

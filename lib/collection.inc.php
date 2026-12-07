@@ -7,6 +7,7 @@ $intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 include_once(__DIR__."/movie-sections.inc.php");
+include_once(__DIR__."/api-list-pagination.inc.php");
 
 {
 	$lngcollectionid=f_apirequestlong("collectionid");
@@ -18,11 +19,11 @@ include_once(__DIR__."/movie-sections.inc.php");
 		//API numbers its collections with: record_source says so. The record and its movies come
 		//in one call, in the language of the page (localized titles, overviews and posters, the
 		//English ones where no translation exists), each movie with what a full card shows.
-		//The record is asked with one row per list, then its movies on their own: asked whole,
-		//the record would also carry thousands of rows of lists this page does not show.
+		//The record comes with the first page of 50 rows of each list, and the movies are shown one
+		//page at a time (see lib/api-list-pagination.inc.php).
 		$strapipath="/collections/".$lngcollectionid;
-		$arrapiquery=array("record_source"=>"collection","ui_language"=>$struilang,"row_detail"=>"card");
-		$rstemp=f_apiget($strapipath,$arrapiquery+array("rows_per_page"=>1),$inthttpcode,$strapierror);
+		$arrapiquery=array("record_source"=>"collection","ui_language"=>$struilang,"row_detail"=>"card","rows_per_page"=>T2S_API_LIST_ROWS_PER_PAGE);
+		$rstemp=f_apiget($strapipath,$arrapiquery,$inthttpcode,$strapierror);
 		if (is_array($rstemp)) {
 			$intcollectionfound=true;
 			$strcollectionoverview=(string)($rstemp['OVERVIEW'] ?? '');
@@ -34,8 +35,9 @@ include_once(__DIR__."/movie-sections.inc.php");
 		}
 
 		if ($intcollectionfound) {
-			$lngfirstpage=1;
-			$arrcollectionmovies=f_apicollectionpage($strapipath,$arrapiquery,"movies",$lngfirstpage,T2S_API_ROWS_PER_PAGE,$lngmoviecount);
+			$arrlistmovies=f_apilistpage($strapipath,$arrapiquery,"movies",$rstemp,"movie_page","collection.php",array("collectionid"=>$lngcollectionid),"movies");
+			$arrcollectionmovies=$arrlistmovies["rows"];
+			$lngmoviecount=$arrlistmovies["total"];
 			//Display collection data
 			//Social preview: the poster is the visual shown when the page URL is shared
 			$arrsocialcollection=array();
@@ -74,7 +76,8 @@ include_once(__DIR__."/movie-sections.inc.php");
 			echo "<p>".$strcollectionoverview."</p>";
 			echo f_moviesectionopen("movies","🎬",get_movie_string('lib_movies_section'),1);
 
-			//Most recent first, as this page has always listed a collection
+			//Most recent first within the page, as this page has always listed a collection
+			echo $arrlistmovies["nav"];
 			usort($arrcollectionmovies,function($arrmoviea,$arrmovieb) {
 				return strcmp((string)($arrmovieb['DAT_RELEASE'] ?? ''),(string)($arrmoviea['DAT_RELEASE'] ?? ''));
 			});
@@ -83,6 +86,7 @@ include_once(__DIR__."/movie-sections.inc.php");
 				f_movielistdisplay((int)($rstempcollectionmovie['ID_MOVIE'] ?? 0),(string)($rstempcollectionmovie['MOVIE_TITLE'] ?? ''),(string)($rstempcollectionmovie['ORIGINAL_TITLE'] ?? ''),"",(string)($rstempcollectionmovie['DAT_RELEASE'] ?? ''),trim((string)($rstempcollectionmovie['ID_IMDB'] ?? '')),$rstempcollectionmovie['IMDB_RATING'] ?? '',trim((string)($rstempcollectionmovie['OVERVIEW'] ?? '')),(string)($rstempcollectionmovie['POSTER_PATH'] ?? ''),(string)($rstempcollectionmovie['GENRES'] ?? ''),3,0,"float",$rstempcollectionmovie['IMDB_VOTES'] ?? 0);
 			}
 			echo "</table>";
+			echo $arrlistmovies["nav"];
 			echo f_moviesectionclose();
 			//Hook page.beforefooter: blocks of the plugins at the end of the page
 			echo f_pluginhtml("page.beforefooter",array("page"=>"collection"));

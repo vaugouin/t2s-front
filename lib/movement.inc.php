@@ -7,15 +7,16 @@ $intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 include_once(__DIR__."/movie-sections.inc.php");
+include_once(__DIR__."/api-list-pagination.inc.php");
 
 $lngmovementid=f_apirequestlong("movementid");
 if ($lngmovementid>0) {
 	$intfound=false;
-	//The record and the first page of its two lists come in one call. It is asked in English
+	//The record and the first page of 50 rows of each of its lists (see lib/api-list-pagination.inc.php) come in one call. It is asked in English
 	//whatever the language of the page: the name of the movement, the titles and the posters are
 	//then the stored ones, which this page has always shown in both languages.
 	$strapipath="/movements/".$lngmovementid;
-	$arrapiquery=array("ui_language"=>"en","rows_per_page"=>T2S_API_ROWS_PER_PAGE);
+	$arrapiquery=array("ui_language"=>"en","rows_per_page"=>T2S_API_LIST_ROWS_PER_PAGE);
 	$arrmovement=f_apiget($strapipath,$arrapiquery,$inthttpcode,$strapierror);
 	if (is_array($arrmovement)) {
 		$intfound=true;
@@ -75,23 +76,29 @@ if ($lngmovementid>0) {
 				echo f_apiwikipediablock(f_apiget("/wikipedia/".$strmovementwikidataid,array("ui_language"=>$struilang)),$struilang,f_apiwikipediastrings());
 			}
 
-			//Movies, then series: the first page came with the record, the following ones are read
-			//here. The count in the heading is the API's total, also when a later page failed.
-			echo f_moviesectionopen("movies","🎬",get_movie_string('lib_movies_section').": ".f_apicollectiontotal($arrmovement,"movies"),1);
+			//Movies, then series: one page of each, the one the visitor asked for. The count in the
+			//heading is the API's total for the whole list.
+			$arrlistmovies=f_apilistpage($strapipath,$arrapiquery,"movies",$arrmovement,"movie_page","movement.php",array("movementid"=>$lngmovementid),"movies");
+			echo f_moviesectionopen("movies","🎬",get_movie_string('lib_movies_section').": ".$arrlistmovies["total"],1);
+			echo $arrlistmovies["nav"];
 			echo "<table>";
-			foreach (f_apicollectionall($strapipath,$arrapiquery,"movies",$arrmovement) as $rstempmovie) {
+			foreach ($arrlistmovies["rows"] as $rstempmovie) {
 				$strmovietitle=(string)($rstempmovie['MOVIE_TITLE'] ?? '');
 				f_movielistdisplay($rstempmovie['ID_MOVIE'] ?? 0,$strmovietitle,$strmovietitle,"",(string)($rstempmovie['DAT_RELEASE'] ?? ''),(string)($rstempmovie['ID_IMDB'] ?? ''),$rstempmovie['IMDB_RATING'] ?? '',"",(string)($rstempmovie['POSTER_PATH'] ?? ''),"",3,0,"float",$rstempmovie['IMDB_VOTES'] ?? 0);
 			}
 			echo "</table>";
+			echo $arrlistmovies["nav"];
 
-			echo f_moviesectionopen("series","📺",get_movie_string('lib_tv_shows_section').": ".f_apicollectiontotal($arrmovement,"series"),1);
+			$arrlistseries=f_apilistpage($strapipath,$arrapiquery,"series",$arrmovement,"serie_page","movement.php",array("movementid"=>$lngmovementid),"series");
+			echo f_moviesectionopen("series","📺",get_movie_string('lib_tv_shows_section').": ".$arrlistseries["total"],1);
+			echo $arrlistseries["nav"];
 			echo "<table>";
-			foreach (f_apicollectionall($strapipath,$arrapiquery,"series",$arrmovement) as $rstempserierow) {
+			foreach ($arrlistseries["rows"] as $rstempserierow) {
 				$strserietitle=(string)($rstempserierow['SERIE_TITLE'] ?? '');
 				f_serielistdisplay($rstempserierow['ID_SERIE'] ?? 0,$strserietitle,$strserietitle,"",(string)($rstempserierow['DAT_FIRST_AIR'] ?? ''),(string)($rstempserierow['DAT_LAST_AIR'] ?? ''),(string)($rstempserierow['ID_IMDB'] ?? ''),$rstempserierow['IMDB_RATING'] ?? '',"",(string)($rstempserierow['POSTER_PATH'] ?? ''),"",3,0,"float",$rstempserierow['IMDB_VOTES'] ?? 0);
 			}
 			echo "</table>";
+			echo $arrlistseries["nav"];
 			echo f_moviesectionclose();
 
 			//Hook page.beforefooter: blocks of the plugins at the end of the page

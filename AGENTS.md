@@ -92,6 +92,10 @@ The code prints JavaScript from inside PHP double-quoted strings, which crosses 
 
 The lead picture of `movie`, `serie` and `person`, and the backdrop at the foot of `movie` and `serie`, are not galleries but swipe viewers (`lib/swipe-viewer.inc.php`, no library): posters for works, portraits for persons, backdrops (kind `backdrop`, 16:9) for works, read from the `posters` / `portraits` / `backdrops` lists of the API record, the record's own picture first. Its controls, thresholds and timing copy the record page of `voice-agent` (`buildSwipeImageViewer()`): change both. Without script it stays the single linked picture.
 
+## Long lists of a record sheet: 50 rows a page
+
+The sheets whose lists can run to thousands of rows (`technical`, `t2stopic`, `death`, `award`, `nomination`, `movement`, `t2scollection`, `t2slist`, `group`, `sourcework`, `collection`, `list`) ask the API for one page of 50 rows per list, through `lib/api-list-pagination.inc.php` (`f_apilistpage`): the record is asked with `rows_per_page = T2S_API_LIST_ROWS_PER_PAGE` and carries page 1, another page is read alone, and each list has its own URL parameter (`movie_page`, `serie_page`, `person_page`). Do not go back to `f_apicollectionall` on such a sheet: reading a whole list in pages of 5000 rows on every view loaded the database (a colour format counts some 27,000 films).
+
 ## Stylesheet cache-busting
 
 The dark theme is `html/css/t2s-dark-<date>-<n>.css`, referenced exactly once, in `f_headerdisplay()` of `lib/global-light.inc.php`. Never edit the current file in place: copy it to a new dated name, update that single `echo` line, and delete the previous file in the same commit.

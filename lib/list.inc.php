@@ -7,6 +7,7 @@ $intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 include_once(__DIR__."/movie-sections.inc.php");
+include_once(__DIR__."/api-list-pagination.inc.php");
 
 {
 	$lnglistid=f_apirequestlong("listid");
@@ -19,11 +20,11 @@ include_once(__DIR__."/movie-sections.inc.php");
 		//are served; any other answers "not found". The record and its two lists come in one
 		//call, in the language of the page (localized titles, overviews and posters, the English
 		//ones where no translation exists), each row with what a full card shows.
-		//The record is asked with one row per list, then each of its two lists on its own: asked
-		//whole, the record would also carry thousands of rows of lists this page does not show.
+		//The record comes with the first page of 50 rows of each list, and the movies and the series
+		//are shown one page at a time (see lib/api-list-pagination.inc.php).
 		$strapipath="/lists/".$lnglistid;
-		$arrapiquery=array("record_source"=>"list","ui_language"=>$struilang,"row_detail"=>"card");
-		$rstemp=f_apiget($strapipath,$arrapiquery+array("rows_per_page"=>1),$inthttpcode,$strapierror);
+		$arrapiquery=array("record_source"=>"list","ui_language"=>$struilang,"row_detail"=>"card","rows_per_page"=>T2S_API_LIST_ROWS_PER_PAGE);
+		$rstemp=f_apiget($strapipath,$arrapiquery,$inthttpcode,$strapierror);
 		$strlistwikidataitemid="";
 		if (is_array($rstemp)) {
 			$intlistfound=true;
@@ -36,12 +37,14 @@ include_once(__DIR__."/movie-sections.inc.php");
 		}
 
 		if ($intlistfound) {
-			$lngfirstpage=1;
-			$arrlistmovies=f_apicollectionpage($strapipath,$arrapiquery,"movies",$lngfirstpage,T2S_API_ROWS_PER_PAGE,$lngmoviecount);
-			$lngfirstpage=1;
-			$arrlistseries=f_apicollectionpage($strapipath,$arrapiquery,"series",$lngfirstpage,T2S_API_ROWS_PER_PAGE,$lngseriecount);
+			$arrlistmoviepage=f_apilistpage($strapipath,$arrapiquery,"movies",$rstemp,"movie_page","list.php",array("listid"=>$lnglistid),"movies");
+			$arrlistseriepage=f_apilistpage($strapipath,$arrapiquery,"series",$rstemp,"serie_page","list.php",array("listid"=>$lnglistid),"series");
+			$arrlistmovies=$arrlistmoviepage["rows"];
+			$arrlistseries=$arrlistseriepage["rows"];
+			$lngmoviecount=$arrlistmoviepage["total"];
+			$lngseriecount=$arrlistseriepage["total"];
 			$lngitemcount=$lngmoviecount+$lngseriecount;
-			//Links of the movies of the list on IMDb, one per line, in the order of the list
+			//Links of the movies of the page of the list on IMDb, one per line, in the order of the list
 			$strmovieimdblinksall="";
 			foreach ($arrlistmovies as $rstempmovielist) {
 				$strmovieidimdblink=trim((string)($rstempmovielist['ID_IMDB'] ?? ''));
@@ -89,18 +92,22 @@ include_once(__DIR__."/movie-sections.inc.php");
 				echo "<p>".str_replace("\r","<br />",str_replace("\n","<br />",$strlistdescription))."</p>";
 			}
 
-			echo f_moviesectionopen("movies","🎬",get_movie_string('lib_movies_section'),1);
+			echo f_moviesectionopen("movies","🎬",get_movie_string('lib_movies_section').": ".$lngmoviecount,1);
+			echo $arrlistmoviepage["nav"];
 			echo "<table>";
 			foreach ($arrlistmovies as $rstempmovielist) {
 				f_movielistdisplay((int)($rstempmovielist['ID_MOVIE'] ?? 0),(string)($rstempmovielist['MOVIE_TITLE'] ?? ''),(string)($rstempmovielist['ORIGINAL_TITLE'] ?? ''),"",(string)($rstempmovielist['DAT_RELEASE'] ?? ''),trim((string)($rstempmovielist['ID_IMDB'] ?? '')),$rstempmovielist['IMDB_RATING'] ?? '',trim((string)($rstempmovielist['OVERVIEW'] ?? '')),(string)($rstempmovielist['POSTER_PATH'] ?? ''),(string)($rstempmovielist['GENRES'] ?? ''),3,0,"float",$rstempmovielist['IMDB_VOTES'] ?? 0);
 			}
 			echo "</table>";
-			echo f_moviesectionopen("series","📺",get_movie_string('lib_tv_shows_section'),1);
+			echo $arrlistmoviepage["nav"];
+			echo f_moviesectionopen("series","📺",get_movie_string('lib_tv_shows_section').": ".$lngseriecount,1);
+			echo $arrlistseriepage["nav"];
 			echo "<table>";
 			foreach ($arrlistseries as $rstempserielist) {
 				f_serielistdisplay((int)($rstempserielist['ID_SERIE'] ?? 0),(string)($rstempserielist['SERIE_TITLE'] ?? ''),(string)($rstempserielist['ORIGINAL_TITLE'] ?? ''),"",(string)($rstempserielist['DAT_FIRST_AIR'] ?? ''),(string)($rstempserielist['DAT_LAST_AIR'] ?? ''),trim((string)($rstempserielist['ID_IMDB'] ?? '')),$rstempserielist['IMDB_RATING'] ?? '',trim((string)($rstempserielist['OVERVIEW'] ?? '')),(string)($rstempserielist['POSTER_PATH'] ?? ''),(string)($rstempserielist['GENRES'] ?? ''),3,0,"float",$rstempserielist['IMDB_VOTES'] ?? 0);
 			}
 			echo "</table>";
+			echo $arrlistseriepage["nav"];
 			if ($strlistwikidataitemid!="") {
 				//The statements of the item of the list, then its article: two calls, in the
 				//language of the page.

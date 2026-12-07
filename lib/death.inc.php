@@ -7,6 +7,7 @@ $intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 include_once(__DIR__."/movie-sections.inc.php");
+include_once(__DIR__."/api-list-pagination.inc.php");
 
 {
 	$lngdeathid=f_apirequestlong("deathid");
@@ -14,11 +15,11 @@ include_once(__DIR__."/movie-sections.inc.php");
 	$intfound=false;
 
 	if ($lngdeathid>0) {
-		//The record and the first page of its lists come in one call. It is asked in English
+		//The record and the first page of 50 rows of each of its lists (see lib/api-list-pagination.inc.php) come in one call. It is asked in English
 		//whatever the language of the page: the name, the titles and the posters are then the
 		//stored ones, which this page has always shown in both languages.
 		$strapipath="/deaths/".$lngdeathid;
-		$arrapiquery=array("ui_language"=>"en","fr_columns"=>"keep","rows_per_page"=>T2S_API_ROWS_PER_PAGE);
+		$arrapiquery=array("ui_language"=>"en","fr_columns"=>"keep","rows_per_page"=>T2S_API_LIST_ROWS_PER_PAGE);
 		$rstemp=f_apiget($strapipath,$arrapiquery,$inthttpcode,$strapierror);
 		if (is_array($rstemp)) {
 			$intfound=true;
@@ -72,12 +73,15 @@ include_once(__DIR__."/movie-sections.inc.php");
 				echo f_apiwikipediablock(f_apiget("/wikipedia/".$strdeathwikidataid,array("ui_language"=>$struilang)),$struilang,f_apiwikipediastrings());
 			}
 
-			echo f_moviesectionopen("persons","👥",get_movie_string('lib_persons_section').": ".f_apicollectiontotal($rstemp,"persons")." ".get_movie_string('lib_person_item'),1);
+			$arrlistpersons=f_apilistpage($strapipath,$arrapiquery,"persons",$rstemp,"person_page","death.php",array("deathid"=>$lngdeathid),"persons");
+			echo f_moviesectionopen("persons","👥",get_movie_string('lib_persons_section').": ".$arrlistpersons["total"]." ".get_movie_string('lib_person_item'),1);
+			echo $arrlistpersons["nav"];
 			echo "<table>";
-			foreach (f_apicollectionall($strapipath,$arrapiquery,"persons",$rstemp) as $rstempperson) {
+			foreach ($arrlistpersons["rows"] as $rstempperson) {
 				f_personlistdisplay($rstempperson['ID_PERSON'] ?? 0,(string)($rstempperson['PERSON_NAME'] ?? ''),(string)($rstempperson['BIOGRAPHY'] ?? ''),(string)($rstempperson['BIRTHDAY'] ?? ''),(string)($rstempperson['DEATHDAY'] ?? ''),(string)($rstempperson['ID_IMDB'] ?? ''),(string)($rstempperson['PROFILE_PATH'] ?? ''),3);
 			}
 			echo "</table>";
+			echo $arrlistpersons["nav"];
 			echo f_moviesectionclose();
 
 			//Hook page.beforefooter: blocks of the plugins at the end of the page

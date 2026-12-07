@@ -7,7 +7,9 @@ $intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 include_once(__DIR__."/movie-sections.inc.php");
+include_once(__DIR__."/api-list-pagination.inc.php");
 include_once(__DIR__."/work-properties-format.inc.php");
+include_once(__DIR__."/api-list-pagination.inc.php");
 
 if (!function_exists('f_groupworkmembershtml')) {
 	function f_groupworkmembershtml($arrmembers) {
@@ -82,10 +84,10 @@ if (!function_exists('f_groupworkpaginationhtml')) {
 	if ($lnggroupid>0) {
 		//The record and its three lists come in one call, asked in English with the French columns
 		//kept: the name and the persons are the stored ones, the title of a work follows the
-		//language of the page. The lists come whole (a group has far fewer works than one page of
-		//the API holds), and the works are cut into the pages of this sheet here.
+		//language of the page. Each list comes one page of 50 rows at a time, the page of the sheet
+		//(see lib/api-list-pagination.inc.php).
 		$strapipath="/groups/".$lnggroupid;
-		$arrapiquery=array("ui_language"=>"en","fr_columns"=>"keep","rows_per_page"=>T2S_API_ROWS_PER_PAGE);
+		$arrapiquery=array("ui_language"=>"en","fr_columns"=>"keep","rows_per_page"=>T2S_API_LIST_ROWS_PER_PAGE);
 		$rstemp=f_apiget($strapipath,$arrapiquery,$inthttpcode,$strapierror);
 		if (is_array($rstemp)) {
 			$intfound=true;
@@ -142,12 +144,15 @@ if (!function_exists('f_groupworkpaginationhtml')) {
 			}
 
 			$lngpersoncount=f_apicollectiontotal($rstemp,"persons");
-			echo f_moviesectionopen("persons","👥",get_movie_string('lib_persons_section').": ".f_apicollectiontotal($rstemp,"persons")." ".get_movie_string('lib_person_item'),1);
+			$arrlistpersons=f_apilistpage($strapipath,$arrapiquery,"persons",$rstemp,"person_page","group.php",array("groupid"=>$lnggroupid),"persons");
+			echo f_moviesectionopen("persons","👥",get_movie_string('lib_persons_section').": ".$arrlistpersons["total"]." ".get_movie_string('lib_person_item'),1);
+			echo $arrlistpersons["nav"];
 			echo "<table>";
-			foreach (f_apicollectionall($strapipath,$arrapiquery,"persons",$rstemp) as $rstempperson) {
+			foreach ($arrlistpersons["rows"] as $rstempperson) {
 				f_personlistdisplay($rstempperson['ID_PERSON'] ?? 0,(string)($rstempperson['PERSON_NAME'] ?? ''),(string)($rstempperson['BIOGRAPHY'] ?? ''),(string)($rstempperson['BIRTHDAY'] ?? ''),(string)($rstempperson['DEATHDAY'] ?? ''),(string)($rstempperson['ID_IMDB'] ?? ''),(string)($rstempperson['PROFILE_PATH'] ?? ''),3);
 			}
 			echo "</table>";
+			echo $arrlistpersons["nav"];
 
 			// Les oeuvres du groupe, calculees par le process 74 de tmdb-movie-preprocess
 			// (T2S_GROUP_WORK) dans T_WC_T2S_GROUP_MOVIE et T_WC_T2S_GROUP_SERIE.
@@ -170,7 +175,7 @@ if (!function_exists('f_groupworkpaginationhtml')) {
 					echo $strgroupworknotice;
 				}
 			} else {
-				$lnggroupworkrowsperpage=50;
+				$lnggroupworkrowsperpage=T2S_API_LIST_ROWS_PER_PAGE;
 				$lngmoviepage=max(1, f_apirequestlong("movie_page"));
 				$lngseriepage=max(1, f_apirequestlong("serie_page"));
 
@@ -216,10 +221,17 @@ if (!function_exists('f_groupworkpaginationhtml')) {
 						if ($lngworkcount==0) {
 							continue;
 						}
-						//The rows of this page of the sheet, cut from the whole list
+						//The rows of this page of the sheet: page 1 came with the record, another is read alone
+						$strworkcollection=($intismovie ? "movies" : "series");
+						$lngworkpage=(int)$arrpageinfo["page"];
+						if ($lngworkpage>1) {
+							$arrapiworks=f_apicollectionpage($strapipath,$arrapiquery,$strworkcollection,$lngworkpage,$lnggroupworkrowsperpage,$lngworkpagetotal);
+						} else {
+							$arrapiworks=(isset($rstemp[$strworkcollection]) && is_array($rstemp[$strworkcollection])) ? array_slice($rstemp[$strworkcollection],0,$lnggroupworkrowsperpage) : array();
+						}
 						$arrworkrows=array();
 						$arrcreditedmembers=array();
-						foreach (array_slice(f_apicollectionall($strapipath,$arrapiquery,($intismovie ? "movies" : "series"),$rstemp),(int)$arrpageinfo["offset"],(int)$arrpageinfo["rows_per_page"]) as $arrapiwork) {
+						foreach ($arrapiworks as $arrapiwork) {
 							$lngworkid=(int)($arrapiwork[$intismovie ? 'ID_MOVIE' : 'ID_SERIE'] ?? 0);
 							$arrworkrows[]=array(
 								"ID_WORK"=>$lngworkid,
