@@ -7,6 +7,43 @@ $intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 include_once(__DIR__."/movie-sections.inc.php");
+include_once(__DIR__."/work-properties-format.inc.php");
+
+//Rows of the list of movies shown on one page of the sheet. A technical format such as a colour
+//process or a sound system is attached to tens of thousands of films: reading them all made the
+//API run one query of 5000 rows after another for a single page view, so the sheet now asks for
+//one page of 50 at a time and links to the others.
+if (!defined('T2S_TECHNICAL_ROWS_PER_PAGE')) {
+	define('T2S_TECHNICAL_ROWS_PER_PAGE', 50);
+}
+
+if (!function_exists('f_technicalpaginationhtml')) {
+	function f_technicalpaginationhtml($lngtechnicalid, $arrpageinfo) {
+		//Purpose: Previous / next links of the list of movies of the technical sheet
+		//Returns: The HTML of the navigation, or "" when the list has a single page
+		$lngtotalpages=max(1, (int)($arrpageinfo["total_pages"] ?? 1));
+		if ($lngtotalpages<=1) {
+			return "";
+		}
+		$lngpage=max(1, (int)($arrpageinfo["page"] ?? 1));
+		$strhtml="<nav class=\"work-property-pagination\">";
+		$strhtml.="<p>".f_htmlspecialchars(sprintf(get_movie_string('lib_provider_pagination_summary'),
+			(int)$arrpageinfo["first_row"], (int)$arrpageinfo["last_row"], (int)$arrpageinfo["total_rows"], $lngpage, $lngtotalpages))."</p><p>";
+		foreach (array(-1, 1) as $lngstep) {
+			$lngtarget=$lngpage+$lngstep;
+			if ($lngtarget<1 || $lngtarget>$lngtotalpages) {
+				continue;
+			}
+			$strurl="technical.php?technicalid=".(int)$lngtechnicalid."&movie_page=".$lngtarget."#movies";
+			if ($lngstep>0 && $lngpage>1) {
+				$strhtml.=" · ";
+			}
+			$strhtml.="<a rel=\"".($lngstep<0?"prev":"next")."\" href=\"".f_htmlattr($strurl)."\">".f_htmlspecialchars(get_movie_string($lngstep<0?'lib_provider_pagination_previous':'lib_provider_pagination_next'))."</a>";
+		}
+		$strhtml.="</p></nav>";
+		return $strhtml;
+	}
+}
 
 {
 	$lngtechnicalid=f_apirequestlong("technicalid");
@@ -17,8 +54,9 @@ include_once(__DIR__."/movie-sections.inc.php");
 		//The record and the first page of its list of movies come in one call. It is asked in
 		//English with the French columns kept: the page shows the stored description in both
 		//languages, and the titles and posters as stored, whatever the language of the page.
+		//Its lists come at the page size of the sheet, never whole (see T2S_TECHNICAL_ROWS_PER_PAGE).
 		$strapipath="/technicals/".$lngtechnicalid;
-		$arrapiquery=array("ui_language"=>"en","fr_columns"=>"keep","rows_per_page"=>T2S_API_ROWS_PER_PAGE);
+		$arrapiquery=array("ui_language"=>"en","fr_columns"=>"keep","rows_per_page"=>T2S_TECHNICAL_ROWS_PER_PAGE);
 		$rstemp=f_apiget($strapipath,$arrapiquery,$inthttpcode,$strapierror);
 		if (is_array($rstemp)) {
 			$intfound=true;
@@ -127,15 +165,26 @@ include_once(__DIR__."/movie-sections.inc.php");
 				echo f_apiwikipediablock(f_apiget("/wikipedia/".$strtechnicalwikidataid,array("ui_language"=>$struilang)),$struilang,f_apiwikipediastrings());
 			}
 
-			//The first page came with the record, the following ones are read here. The count in
-			//the heading is the API's total, also when a later page failed.
-			echo f_moviesectionopen("movies","🎬",get_movie_string('lib_movies_section').": ".f_apicollectiontotal($rstemp,"movies"),1);
+			//One page of the list: the first came with the record, another one is read alone. The
+			//count in the heading is the API's total for the whole list.
+			$lngmovietotal=f_apicollectiontotal($rstemp,"movies");
+			$arrmoviepageinfo=f_workpropertypaginationinfo(max(1, f_apirequestlong("movie_page")), T2S_TECHNICAL_ROWS_PER_PAGE, $lngmovietotal);
+			$lngmoviepage=(int)$arrmoviepageinfo["page"];
+			if ($lngmoviepage>1) {
+				$arrmovierows=f_apicollectionpage($strapipath,$arrapiquery,"movies",$lngmoviepage,T2S_TECHNICAL_ROWS_PER_PAGE,$lngmoviepagetotal);
+			} else {
+				$arrmovierows=(isset($rstemp["movies"]) && is_array($rstemp["movies"])) ? $rstemp["movies"] : array();
+			}
+			echo f_moviesectionopen("movies","🎬",get_movie_string('lib_movies_section').": ".$lngmovietotal,1);
+			$strmoviepagination=f_technicalpaginationhtml($lngtechnicalid, $arrmoviepageinfo);
+			echo $strmoviepagination;
 			echo "<table>";
-			foreach (f_apicollectionall($strapipath,$arrapiquery,"movies",$rstemp) as $rstempmovie) {
+			foreach ($arrmovierows as $rstempmovie) {
 				$strmovietitle=(string)($rstempmovie['MOVIE_TITLE'] ?? '');
 				f_movielistdisplay($rstempmovie['ID_MOVIE'] ?? 0,$strmovietitle,$strmovietitle,"",(string)($rstempmovie['DAT_RELEASE'] ?? ''),(string)($rstempmovie['ID_IMDB'] ?? ''),$rstempmovie['IMDB_RATING'] ?? '',"",(string)($rstempmovie['POSTER_PATH'] ?? ''),"",3,0,"float",$rstempmovie['IMDB_VOTES'] ?? 0);
 			}
 			echo "</table>";
+			echo $strmoviepagination;
 			echo f_moviesectionclose();
 
 			//Hook page.beforefooter: blocks of the plugins at the end of the page
