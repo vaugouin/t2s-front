@@ -4459,9 +4459,15 @@ function f_headerdisplay($strtitle="",$strh1extra="",$arrsocial=array()) {
 	echo "<a href=\"person-search.php\">".get_movie_string('lib_person_search')."</a>";
 	echo "<a href=\"movie-search.php\">".get_movie_string('lib_movie_search')."</a>";
 	echo "<a href=\"serie-search.php\">".get_movie_string('lib_serie_search')."</a>";
-	echo "<a href=\"wikidata-query.php\">".get_movie_string('lib_menu_wikidata')."</a>";
+	$strmenuurl=f_privatepageurl("wikidata-query");
+	if ($strmenuurl!="") {
+		echo "<a href=\"".$strmenuurl."\">".get_movie_string('lib_menu_wikidata')."</a>";
+	}
 	echo "<a href=\"samples.php\">".get_movie_string('lib_menu_samples')."</a>";
-	echo "<a href=\"open-credits.php\">".get_movie_string('lib_menu_open_credits')."</a>";
+	$strmenuurl=f_privatepageurl("open-credits");
+	if ($strmenuurl!="") {
+		echo "<a href=\"".$strmenuurl."\">".get_movie_string('lib_menu_open_credits')."</a>";
+	}
 	//Hook menu.items: entries of the plugins, private mode only since plugins load only there
 	echo f_pluginhtml("menu.items");
 	echo "<a href=\"text2sql-settings.php\">".get_movie_string('lib_text2sql_settings_short')."</a>";
@@ -4657,7 +4663,7 @@ function f_wikidataitemproperties($struilang,$stritemidwikidata,$strpropertyid,$
 			$stritemlabel=trim($rstemp["LABEL"]);
 			$stritemaliases=trim($rstemp["ALIASES"]);
 			$stritemdescription=trim($rstemp["DESCRIPTION"]);
-			$stritemurl="wikidata-query.php?search=".$strpropertyid." ".$stritemid;
+			$stritemurl=f_privatepageurl("wikidata-query",array("search"=>$strpropertyid." ".$stritemid));
 			if ($strresult!="") {
 				$strresult.=$strsep;
 			}
@@ -4727,8 +4733,8 @@ function f_wikidataallproperties($struilang,$stritemidwikidata,$strsep=", ",$str
 				$stritemupdatedmax=$stritemupdated;
 			}
 			//$strpropertyurl="property.php?propertyid=".$strpropertyid;
-			$strpropertyurl="wikidata-query.php?search=".$strpropertyid;
-			$stritemurl="wikidata-query.php?search=".$strpropertyid." ".$stritemid;
+			$strpropertyurl=f_privatepageurl("wikidata-query",array("search"=>$strpropertyid));
+			$stritemurl=f_privatepageurl("wikidata-query",array("search"=>$strpropertyid." ".$stritemid));
 			$lngt2spersonid=f_stringtolong(f_descfromcode($strsqlns."T2S_PERSON","ID_WIKIDATA","ID_PERSON",f_stringtosql($stritemid)));
 			if ($lngt2spersonid>0) {
 				$strtempt2slabel=trim(f_descfromcode($strsqlns."T2S_PERSON","ID_WIKIDATA","PERSON_NAME",f_stringtosql($stritemid)));
@@ -5000,7 +5006,7 @@ function f_wikidataformatqualifiers_v2($arrqualifiers,$struilang) {
 				$strqualitemlabel=($arritem["label"]!="")?$arritem["label"]:$stritemid;
 				$strqualitemurl=trim($arritem["url"]);
 				if ($strqualitemurl=="") {
-					$strqualitemurl="wikidata-query.php?search=".$stritemid;
+					$strqualitemurl=f_privatepageurl("wikidata-query",array("search"=>$stritemid));
 				}
 				$strqualvaluetxt="<a href=\"".$strqualitemurl."\">".$strqualitemlabel."</a>";
 			}
@@ -5206,7 +5212,7 @@ function f_wikidataallpropertiesv2($struilang,$stritemidwikidata,$strsep=", ",$s
 				$stritemupdatedmax=$stritemupdated;
 			}
 
-			$strpropertyurl="wikidata-query.php?search=".$strpropertyid;
+			$strpropertyurl=f_privatepageurl("wikidata-query",array("search"=>$strpropertyid));
 
 			$strvaluehtml="";
 			$strvaluelabel="";
@@ -5218,7 +5224,7 @@ function f_wikidataallpropertiesv2($struilang,$stritemidwikidata,$strsep=", ",$s
 					$strtempitemlabel=$arritem["label"];
 					$strtempitemurl=$arritem["url"];
 					if ($strtempitemurl=="") {
-						$strtempitemurl="wikidata-query.php?search=".$strpropertyid." ".$stritemid;
+						$strtempitemurl=f_privatepageurl("wikidata-query",array("search"=>$strpropertyid." ".$stritemid));
 					}
 					if ($strtempitemlabel=="") {
 						$strtempitemlabel=$stritemid;

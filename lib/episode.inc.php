@@ -173,9 +173,9 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 	echo "<p>".str_replace("\r","<br />",str_replace("\n","<br />",$strepisodeoverview))."</p>";
 
 	if ($strepisodeidwikidata!="") {
-		$strpropertyurl="property.php?propertyid=P31";
+		$strpropertyurl=f_privatepageurl("property",array("propertyid"=>"P31"));
 		echo f_moviesectionopen("wikidata","🧬",get_movie_string('lib_serie_section_wikidata'));
-		echo "<p><strong><a href=\"".$strpropertyurl."\">".get_movie_string('lib_serie_wikidata_type')."</a>:</strong> ".$strepisodewikidatainstanceof."</p>";
+		echo "<p><strong>".f_linkhtml($strpropertyurl,get_movie_string('lib_serie_wikidata_type')).":</strong> ".$strepisodewikidatainstanceof."</p>";
 		//The "Filmed in" and "Set in" lines above already show P915 and P840
 		echo f_apiwikidatablock($arrepisodewikidata,$struilang,", ",f_t2slocationwikidataexcluded($arrt2slocations));
 

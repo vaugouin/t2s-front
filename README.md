@@ -227,7 +227,6 @@ php test/byok-test.php
 php test/env-test.php
 php test/feedback-test.php                # needs node on the PATH for one check
 php test/image-gallery-test.php
-php test/open-credits-format-test.php
 php test/plugins-test.php
 php test/private-mode-test.php
 php test/samples-format-test.php          # needs the mbstring extension
@@ -249,7 +248,6 @@ php test/work-properties-format-test.php
 | `byok-test.php` | `lib/byok.inc.php`: the shape of a key, the cookie and its path, the return URL that never leaves the folder, and the wiring that keeps the site's key out of the demo mode and the API call behind the key form |
 | `feedback-test.php` | `lib/feedback-ui.inc.php`: the validation and the payload of the result feedback, the whitelist of the answer, the labels in English and in French, the markup and the JavaScript of the block |
 | `image-gallery-test.php` | `lib/image-gallery.inc.php`: the size announced to PhotoSwipe, the gallery markup and script, and the three gallery pages |
-| `open-credits-format-test.php` | `lib/open-credits-format.inc.php`: on-screen credits put back into rows |
 | `plugins-test.php` | `lib/plugins.inc.php`: registry, listener order, loader, page and asset lookups; the 404 of `x.php`; every hook of the core is documented above |
 | `private-mode-test.php` | `lib/private-mode.inc.php`: the prefix list, private and public prefixes, language and language switch, the HTTP 403 guard, and its presence wherever the read-write account is asked for |
 | `samples-format-test.php` | `lib/samples-format.inc.php`: the samples showcase rules |

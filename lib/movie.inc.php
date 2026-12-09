@@ -139,11 +139,10 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 			echo "</a>";
 			echo "</p>";
 			//Backdrops with their AI caption, in the estimated order of the film
-			echo "<p>";
-			echo "<a href=\"movie-captions.php?movieid=".$lngmovieid."\">";
-			echo get_movie_string('lib_movie_captioned_screenshots');
-			echo "</a>";
-			echo "</p>";
+			$strcaptionsurl=f_privatepageurl("movie-captions",array("movieid"=>$lngmovieid));
+			if ($strcaptionsurl!="") {
+				echo "<p>".f_linkhtml($strcaptionsurl,get_movie_string('lib_movie_captioned_screenshots'))."</p>";
+			}
 
 			f_moviesectionreset(array("info","overview","cast","crew"));
 			ob_start();
@@ -246,7 +245,7 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 			echo "<p><strong>".get_movie_string('lib_movie_is_adult').":</strong> ".get_movie_string($intmovieadult ? 'lib_yes' : 'lib_no');
 			echo "</p>";
 
-			$strpropertyurl="property.php?propertyid=P31";
+			$strpropertyurl=f_privatepageurl("property",array("propertyid"=>"P31"));
 
 			$strmovieoriginallanguage=(string)($rstempmovie['ORIGINAL_LANGUAGE'] ?? '');
 			$strmovieoriginallanguagename=trim((string)($rstempmovie['ORIGINAL_LANGUAGE_NAME'] ?? ''));
@@ -433,7 +432,7 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 			echo f_apiwikidatamediasection($arrmoviewikidata);
 
 			echo f_moviesectionopen("wikidata","🧬",get_movie_string('lib_movie_section_wikidata'));
-			echo "<p><strong><a href=\"".$strpropertyurl."\">".get_movie_string('lib_movie_wikidata_type')."</a>:</strong> ".$strmoviewikidatainstanceof."</p>";
+			echo "<p><strong>".f_linkhtml($strpropertyurl,get_movie_string('lib_movie_wikidata_type')).":</strong> ".$strmoviewikidatainstanceof."</p>";
 			if ($strmoviealiases!="") {
 				echo "<p><strong>".get_movie_string('lib_movie_wikidata_aliases').":</strong> ".$strmoviealiases."</p>";
 			}

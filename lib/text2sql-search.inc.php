@@ -930,7 +930,7 @@ if ($intdbavailable) {
 									if (isset($rstemprecord["ID_PROPERTY"])) {
 										$strpropertyid=trim($rstemprecord["ID_PROPERTY"]);
 									}
-									$strcellurl="wikidata-query.php?search=".$strpropertyid." ".$strvalue."&val=Search";
+									$strcellurl=f_privatepageurl("wikidata-query",array("search"=>$strpropertyid." ".$strvalue,"val"=>"Search"));
 									break;
 								case "OVERVIEW":
 								case "BIOGRAPHY":
@@ -1928,7 +1928,7 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["ID_PROPERTY"])) {
 											$strpropertyid=$rstemprecord["ID_PROPERTY"];
 										}
-										$strwikidataurl="wikidata-query.php?search=".$strpropertyid." ".$strvalue."&val=Search";
+										$strwikidataurl=f_privatepageurl("wikidata-query",array("search"=>$strpropertyid." ".$strvalue,"val"=>"Search"));
 										if ($strrowurl=="") {
 											$strrowurl=$strwikidataurl;
 										} else {

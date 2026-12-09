@@ -309,6 +309,26 @@ if (!function_exists('f_pluginfileinside')) {
 	}
 }
 
+if (!function_exists('f_privatepageurl')) {
+	function f_privatepageurl($strpage,$arrparams=array()) {
+		//Purpose: URL of a page that only a plugin provides (Wikidata browsing, the AI captions of
+		//	a movie, the credits read on screen), through the page.url filter
+		//Params: $strpage the page name; $arrparams its query string parameters, name => value
+		//Returns: the URL, HTML-escaped; "" when no plugin provides the page (public mode, where
+		//	plugins are not loaded), so that the caller prints the label without a link
+		$strurl=(string)f_pluginfilter("page.url","",array("page"=>(string)$strpage,"params"=>$arrparams));
+		return ($strurl!=="" ? htmlspecialchars($strurl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') : "");
+	}
+}
+
+if (!function_exists('f_linkhtml')) {
+	function f_linkhtml($strurl,$strhtml) {
+		//Purpose: a link, or the bare label when there is no URL
+		//Params: $strurl an HTML-escaped URL or ""; $strhtml the label, already HTML
+		return ($strurl!=="" ? "<a href=\"".$strurl."\">".$strhtml."</a>" : $strhtml);
+	}
+}
+
 if (!function_exists('f_pluginpageurl')) {
 	function f_pluginpageurl($strplugin,$strpage,$arrparams=array()) {
 		//Purpose: URL of a plugin page, relative to the page folder

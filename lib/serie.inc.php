@@ -211,7 +211,7 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 			echo "<p><strong>".get_movie_string('lib_serie_is_adult').":</strong> ".get_movie_string($intserieadult ? 'lib_yes' : 'lib_no');
 			echo "</p>";
 
-			$strpropertyurl="property.php?propertyid=P31";
+			$strpropertyurl=f_privatepageurl("property",array("propertyid"=>"P31"));
 
 			$strserieoriginallanguage=(string)($rstempserie['ORIGINAL_LANGUAGE'] ?? '');
 			$strserieoriginallanguagename=trim((string)($rstempserie['ORIGINAL_LANGUAGE_NAME'] ?? ''));
@@ -330,7 +330,7 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 			echo f_apiwikidatamediasection($arrseriewikidata);
 
 			echo f_moviesectionopen("wikidata","🧬",get_movie_string('lib_serie_section_wikidata'));
-			echo "<p><strong><a href=\"".$strpropertyurl."\">".get_movie_string('lib_serie_wikidata_type')."</a>:</strong> ".$strseriewikidatainstanceof."</p>";
+			echo "<p><strong>".f_linkhtml($strpropertyurl,get_movie_string('lib_serie_wikidata_type')).":</strong> ".$strseriewikidatainstanceof."</p>";
 			if ($strseriealiases!="") {
 				echo "<p><strong>".get_movie_string('lib_serie_wikidata_aliases').":</strong> ".$strseriealiases."</p>";
 			}

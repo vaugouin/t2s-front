@@ -79,8 +79,8 @@ if (!function_exists('f_awardpageyears')) {
 				//language of the page.
 				$arrwikidata=f_apiget("/wikidata/".$strawardwikidataid,array("ui_language"=>$struilang));
 				echo f_moviesectionopen("wikidata","🧬",get_movie_string('lib_wikidata_section'));
-				$strpropertyurl="property.php?propertyid=P31";
-				echo "<p><strong><a href=\"".$strpropertyurl."\">".get_movie_string('lib_wikidata_type')."</a>:</strong> ".f_apiwikidatatypelabel($arrwikidata)."</p>";
+				$strpropertyurl=f_privatepageurl("property",array("propertyid"=>"P31"));
+				echo "<p><strong>".f_linkhtml($strpropertyurl,get_movie_string('lib_wikidata_type')).":</strong> ".f_apiwikidatatypelabel($arrwikidata)."</p>";
 				echo f_apiwikidatablock($arrwikidata,$struilang,", ");
 
 				echo f_moviesectionopen("wikipedia","📖",get_movie_string('lib_wikipedia_section'));

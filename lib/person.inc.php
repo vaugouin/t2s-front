@@ -223,8 +223,8 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 
 			echo f_moviesectionopen("wikidata","🧬",get_movie_string('lib_person_wikidata'));
 			echo f_apiwikidatamediasection($arrpersonwikidata);
-			$strpropertyurl="property.php?propertyid=P31";
-			echo "<p><strong><a href=\"".$strpropertyurl."\">".get_movie_string('lib_person_type')."</a>:</strong> ".$strpersonwikidatainstanceof."</p>";
+			$strpropertyurl=f_privatepageurl("property",array("propertyid"=>"P31"));
+			echo "<p><strong>".f_linkhtml($strpropertyurl,get_movie_string('lib_person_type')).":</strong> ".$strpersonwikidatainstanceof."</p>";
 			if ($strpersonaliases!="") {
 				echo "<p><strong>".get_movie_string('lib_person_aliases').":</strong> ".$strpersonaliases."</p>";
 			}

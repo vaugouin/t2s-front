@@ -125,9 +125,9 @@ function f_apiwikidataqualifiers($arrqualifiers,$struilang) {
 				}
 				$strqualitemurl=f_apiwikidataitemurl($arrqualifier);
 				if ($strqualitemurl=="") {
-					$strqualitemurl="wikidata-query.php?search=".$stritemid;
+					$strqualitemurl=f_privatepageurl("wikidata-query",array("search"=>$stritemid));
 				}
-				$strqualvaluetxt="<a href=\"".$strqualitemurl."\">".$strqualitemlabel."</a>";
+				$strqualvaluetxt=f_linkhtml($strqualitemurl,$strqualitemlabel);
 			}
 			break;
 		case "string":
@@ -171,13 +171,13 @@ function f_apiwikidatavalue($arrvalue,$strpropertyid,$struilang) {
 		if ($stritemid!="") {
 			$strtempitemurl=f_apiwikidataitemurl($arrvalue);
 			if ($strtempitemurl=="") {
-				$strtempitemurl="wikidata-query.php?search=".$strpropertyid." ".$stritemid;
+				$strtempitemurl=f_privatepageurl("wikidata-query",array("search"=>$strpropertyid." ".$stritemid));
 			}
 			$strvaluelabel=trim((string)($arrvalue["label"] ?? ""));
 			if ($strvaluelabel=="") {
 				$strvaluelabel=$stritemid;
 			}
-			$strvaluehtml="<a href=\"".$strtempitemurl."\">".$strvaluelabel."</a>";
+			$strvaluehtml=f_linkhtml($strtempitemurl,$strvaluelabel);
 		}
 		break;
 	case "string":
@@ -286,7 +286,7 @@ function f_apiwikidatablock($arrdata,$struilang,$strsep=", ",$strexcludedpropert
 			$strresult.="<hr style=\"margin:6px 0;border:none;border-top:1px solid #ccc;\">";
 			$strresult.="<p style=\"margin:2px 0;\"><strong>Identifiers</strong></p>";
 		}
-		$strresult.="<p style=\"margin:2px 0;\"><strong><a href=\"wikidata-query.php?search=".$strpropertyid."\">".$strpropertylabel."</a>:</strong> ";
+		$strresult.="<p style=\"margin:2px 0;\"><strong>".f_linkhtml(f_privatepageurl("wikidata-query",array("search"=>$strpropertyid)),$strpropertylabel).":</strong> ";
 		$strresult.=$strpropertyresult."</p>";
 	}
 	$strupdatedmin=trim((string)($arrdata["updated_min"] ?? ""));

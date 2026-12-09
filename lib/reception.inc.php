@@ -115,7 +115,7 @@ $lngreceptionmaxmovies=1000;
 				// language of the page.
 				$arrwikidata=f_apiget("/wikidata/".$strreceptionwikidataid,array("ui_language"=>$struilang));
 				echo f_moviesectionopen("wikidata","🧬",get_movie_string('lib_wikidata_section'));
-				echo "<p><strong><a href=\"property.php?propertyid=P31\">".get_movie_string('lib_wikidata_type')."</a>:</strong> ".f_apiwikidatatypelabel($arrwikidata)."</p>";
+				echo "<p><strong>".f_linkhtml(f_privatepageurl("property",array("propertyid"=>"P31")),get_movie_string('lib_wikidata_type')).":</strong> ".f_apiwikidatatypelabel($arrwikidata)."</p>";
 				echo f_apiwikidatablock($arrwikidata,$struilang,", ");
 
 				echo f_moviesectionopen("wikipedia","📖",get_movie_string('lib_wikipedia_section'));

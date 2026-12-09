@@ -13,6 +13,7 @@
  * look, so the expected strings below are the ones the pages printed before.
  */
 
+require_once(__DIR__."/../lib/plugins.inc.php");
 require_once(__DIR__."/../lib/wikipedia-md.inc.php");
 require_once(__DIR__."/../lib/api-blocks.inc.php");
 
@@ -107,16 +108,16 @@ $arrwikidata=array(
 $strhtml=f_apiwikidatablock($arrwikidata,"en",", ");
 f_check("class label",f_apiwikidatatypelabel($arrwikidata),"film");
 f_check("no class",f_apiwikidatatypelabel(array("instance_of"=>null)),"");
-f_checkcontains("item with a page of the site",$strhtml,"<p style=\"margin:2px 0;\"><strong><a href=\"wikidata-query.php?search=P57\">director</a>:</strong> <a href=\"person.php?personid=578\">Ridley Scott</a>, </p>");
-f_checkcontains("a value already written is skipped, an item without label shows its identifier",$strhtml,"<a href=\"wikidata-query.php?search=P136 Q471839\">science fiction film</a>, <a href=\"wikidata-query.php?search=P136 Q999\">Q999</a>, </p>");
-f_checkcontains("qualifiers",$strhtml,"<a href=\"wikidata-query.php?search=P5021 Q4165246\">Bechdel test</a> <em>(assessment outcome: <a href=\"wikidata-query.php?search=Q105773168\">passes</a>; P444: 0/3; point in time: 2020; for work: <a href=\"movie.php?movieid=348\">Alien</a>)</em>, </p>");
-f_checkcontains("quantities: unit, display value, no unit",$strhtml,"duration</a>:</strong> 117 minute, 116 min, 3, </p>");
-f_checkcontains("date",$strhtml,"publication date</a>:</strong> May 25, 1979, </p>");
+f_checkcontains("item with a page of the site",$strhtml,"<p style=\"margin:2px 0;\"><strong>director:</strong> <a href=\"person.php?personid=578\">Ridley Scott</a>, </p>");
+f_checkcontains("a value already written is skipped, an item without label shows its identifier",$strhtml,"science fiction film, Q999, </p>");
+f_checkcontains("qualifiers",$strhtml,"Bechdel test <em>(assessment outcome: passes; P444: 0/3; point in time: 2020; for work: <a href=\"movie.php?movieid=348\">Alien</a>)</em>, </p>");
+f_checkcontains("quantities: unit, display value, no unit",$strhtml,"<strong>duration:</strong> 117 minute, 116 min, 3, </p>");
+f_checkcontains("date",$strhtml,"<strong>publication date:</strong> May 25, 1979, </p>");
 f_checkcontains("media linked to its file page",$strhtml,"<a href=\"https://commons.wikimedia.org/wiki/File:Alien_logo.svg\" target=\"_blank\">Alien logo.svg</a>, </p>");
-f_checkcontains("property without label shows its identifier",$strhtml,"<a href=\"wikidata-query.php?search=P1476\">P1476</a>:</strong> Alien, </p>");
+f_checkcontains("property without label shows its identifier",$strhtml,"<strong>P1476:</strong> Alien, </p>");
 f_checkcontains("a property with nothing to show gets no line",$strhtml,"search=P0\"",0);
-f_checkcontains("identifiers open once, before the first of them",$strhtml,"<hr style=\"margin:6px 0;border:none;border-top:1px solid #ccc;\"><p style=\"margin:2px 0;\"><strong>Identifiers</strong></p><p style=\"margin:2px 0;\"><strong><a href=\"wikidata-query.php?search=P345\">IMDb ID</a>:</strong> <a href=\"https://www.imdb.com/title/tt0078748/\" target=\"_blank\">tt0078748</a>, </p>");
-f_checkcontains("identifier without formatter is plain",$strhtml,"plain id</a>:</strong> a b, </p>");
+f_checkcontains("identifiers open once, before the first of them",$strhtml,"<hr style=\"margin:6px 0;border:none;border-top:1px solid #ccc;\"><p style=\"margin:2px 0;\"><strong>Identifiers</strong></p><p style=\"margin:2px 0;\"><strong>IMDb ID:</strong> <a href=\"https://www.imdb.com/title/tt0078748/\" target=\"_blank\">tt0078748</a>, </p>");
+f_checkcontains("identifier without formatter is plain",$strhtml,"<strong>plain id:</strong> a b, </p>");
 f_checkcontains("one update date when both are equal",$strhtml,"<p style=\"margin:2px 0;\"><strong>Updated:</strong> 2026-11-30 01:11:10</p>");
 f_check("ends with the update line",substr($strhtml,-strlen("01:11:10</p>")),"01:11:10</p>");
 $arrwikidata["updated_max"]="2026-12-01 02:00:00";
