@@ -2,11 +2,13 @@
 ini_set('memory_limit', -1);
 ini_set('max_execution_time',-1);
 
+//TMDb is the source of this page; the API says which of its rows have a page here (no
+//database connection is opened for it).
+$intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 
-if ($intdbavailable) {
-	//Database is available
+{
 	f_headerdisplay(get_movie_string('lib_trending_movies'));
 	echo "<h1>".get_movie_string('lib_trending_movies')."</h1>";
 	if (1) {
@@ -45,6 +47,8 @@ if ($intdbavailable) {
 					//echo "<h2>".get_movie_string('lib_search_result')." ".$lngtotalresults." ".get_movie_string('lib_movie_item')."</h2>";
 					echo "<table>";
 				}
+				//Which of these rows have a page: the others are shown without a link
+				$arrlistpagefilter=f_apitmdblookup(array("movies"=>array_column($jsonsearchmovie["results"],"id")));
 				foreach ($jsonsearchmovie["results"] as $onekey => $onecontent) {
 					$lngmovieid=$onecontent['id'];
 					//Skip a movie already displayed on an earlier page (TMDb trending can repeat entries across pages)
@@ -59,9 +63,12 @@ if ($intdbavailable) {
 					$strmoviereleaseyear=substr($strmoviedatrelease,0,4);
 					$strmovietitleyear=$strmovietitle." (".$strmoviereleaseyear.")";
 					$strmoviegenres="";
-					$strmovieidimdb=f_descfromcode("T_WC_TMDB_MOVIE","ID_MOVIE","ID_IMDB",$lngmovieid);
-					$strmovieoriginaltitle=f_descfromcode("T_WC_TMDB_MOVIE","ID_MOVIE","ORIGINAL_TITLE",$lngmovieid);
-					f_imdbratingvotes($strmovieidimdb,$dblaveragerating,$lngimdbvotes);
+					//IMDb id, rating and votes from the read-model, for the rows that have a page
+					$arrmovieknown=$arrlistpagefilter["movies"][(string)$lngmovieid] ?? array();
+					$strmovieidimdb=(string)($arrmovieknown["ID_IMDB"] ?? "");
+					$strmovieoriginaltitle=(string)($onecontent['original_title'] ?? "");
+					$dblaveragerating=(float)($arrmovieknown["IMDB_RATING"] ?? 0);
+					$lngimdbvotes=(int)($arrmovieknown["IMDB_VOTES"] ?? 0);
 					
 					$lngdisplayorder++;
 					f_movielistdisplay($lngmovieid,$strmovietitle,$strmovieoriginaltitle,"",$strmoviedatrelease,$strmovieidimdb,$dblaveragerating,$strmovieoverview,$strmovieposterpath,$strmoviegenres,3,0,"float",$lngimdbvotes);
@@ -94,11 +101,6 @@ if ($intdbavailable) {
 	//Hook page.beforefooter: blocks of the plugins at the end of the page
 	echo f_pluginhtml("page.beforefooter",array("page"=>"trending-movies"));
 	f_footerdisplay();
-} else {
-	//Database is NOT available
-	$strmessage=get_movie_string('lib_db_not_available');
-	f_headerdisplay($strmessage);
-	echo "<h1>".$strmessage."</h1>";
 }
 
 ?>

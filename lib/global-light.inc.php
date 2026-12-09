@@ -3490,6 +3490,31 @@ function f_imdbratingvotes($strimdbid,&$dblimdbrating,&$lngimdbvotes) {
 	}
 }
 
+//The TMDb searches and trending lists (TMDb is their source) show titles and persons the
+//read-model may not hold. Such a page sets $arrlistpagefilter to the answer of f_apitmdblookup():
+//the list functions below then link only the ids it holds, and print the others without a link,
+//since their page would answer "not found". Left null, every row is linked, as before.
+$arrlistpagefilter=null;
+
+function f_listpageurl($strkind,$lngid,$strurl) {
+	//Purpose: URL of the page of a list row, or "" when the active filter says it has no page
+	//Params: $strkind: movies, series or persons (the keys of /lookup/tmdb)
+	global $arrlistpagefilter;
+	if (is_array($arrlistpagefilter) && !isset($arrlistpagefilter[$strkind][(string)$lngid])) {
+		return "";
+	}
+	return $strurl;
+}
+
+function f_linkopen($strurl) {
+	//Purpose: Opening anchor tag, or nothing for an empty URL (closed by f_linkclose)
+	return ($strurl!=="" ? "<a href=\"".$strurl."\">" : "");
+}
+
+function f_linkclose($strurl) {
+	return ($strurl!=="" ? "</a>" : "");
+}
+
 //$lngimdbvotes is appended last rather than placed next to $dblaveragerating on purpose: this
 //function is called positionally from some thirty sites, and inserting an argument mid-signature
 //would silently shift every following one at any call site left behind, which PHP would not flag.
@@ -3503,7 +3528,7 @@ function f_movielistdisplay($lngmovieid,$strmovietitle,$strmovieoriginaltitle,$s
 	if ($intdebug) {
 		echo "<br />f_movielistdisplay($lngmovieid,'$strmovietitle','$strmovieoriginaltitle',$strpersoncreditreleaseyear,$strmoviedatrelease,'$strmovieidimdb',$dblaveragerating,'$strmovieoverview','$strmovieposterpath','$strmoviegenres',$intdisplaylevel,$dblsimscore=0,'$strvaluetype')";
 	}
-	$strmovieurl="movie.php?movieid=".$lngmovieid;
+	$strmovieurl=f_listpageurl("movies",$lngmovieid,"movie.php?movieid=".$lngmovieid);
 	$strmoviereleaseyear=substr($strmoviedatrelease,0,4);
 	$strmovietitleyear=$strmovietitle." (".$strmoviereleaseyear.")";
 	//Hooks list.row.prefix and list.row.suffix: what the plugins add before the title and under the row.
@@ -3516,9 +3541,9 @@ function f_movielistdisplay($lngmovieid,$strmovietitle,$strmovieoriginaltitle,$s
 		echo "<tr>";
 		echo "<td>";
 		echo f_pluginhtml("list.row.prefix",$arrrowcontext);
-		echo "<strong><a href=\"".$strmovieurl."\">".$strmovietitle." (".$strmoviereleaseyear.")</a></strong>";
+		echo "<strong>".f_linkopen($strmovieurl)."".$strmovietitle." (".$strmoviereleaseyear.")".f_linkclose($strmovieurl)."</strong>";
 		if ($strmovieoriginaltitle!=$strmovietitle && $strmovieoriginaltitle!="") {
-			echo " AKA <strong><a href=\"".$strmovieurl."\">".$strmovieoriginaltitle." (".$strmoviereleaseyear.")</a></strong>";
+			echo " AKA <strong>".f_linkopen($strmovieurl)."".$strmovieoriginaltitle." (".$strmoviereleaseyear.")".f_linkclose($strmovieurl)."</strong>";
 		}
 		if ($strmovieidimdb!="") {
 			echo " <a href=\"https://www.imdb.com/title/".$strmovieidimdb."/\" target=\"_blank\" rel=\"noreferrer\"><img src=\"images/IMDb-icon.png\" width=\"31\" height=\"16\" alt=\"IMDb\" title=\"IMDb\"></a>";
@@ -3548,12 +3573,12 @@ function f_movielistdisplay($lngmovieid,$strmovietitle,$strmovieoriginaltitle,$s
 			break;
 		}
 		echo "<tr>";
-		echo "<td valign=\"top\"><a href=\"".$strmovieurl."\"><img src=\"".f_getmovieposterpicture($strmovieposterpath,2)."\" alt=\"".$strmovietitleyear."\" title=\"".$strmovietitleyear."\" width=\"".$lngwidth."\" height=\"".$lngheight."\" /></a></td>";
+		echo "<td valign=\"top\">".f_linkopen($strmovieurl)."<img src=\"".f_getmovieposterpicture($strmovieposterpath,2)."\" alt=\"".$strmovietitleyear."\" title=\"".$strmovietitleyear."\" width=\"".$lngwidth."\" height=\"".$lngheight."\" />".f_linkclose($strmovieurl)."</td>";
 		echo "<td valign=\"top\">";
 		echo f_pluginhtml("list.row.prefix",$arrrowcontext);
-		echo "<strong><a href=\"".$strmovieurl."\">$strmovietitleyear</a></strong>";
+		echo "<strong>".f_linkopen($strmovieurl)."$strmovietitleyear".f_linkclose($strmovieurl)."</strong>";
 		if ($strmovieoriginaltitle!=$strmovietitle && $strmovieoriginaltitle!="") {
-			echo " AKA <strong><a href=\"".$strmovieurl."\">".$strmovieoriginaltitle." (".$strmoviereleaseyear.")</a></strong>";
+			echo " AKA <strong>".f_linkopen($strmovieurl)."".$strmovieoriginaltitle." (".$strmoviereleaseyear.")".f_linkclose($strmovieurl)."</strong>";
 		}
 		if ($strmovieidimdb!="") {
 			echo " <a href=\"https://www.imdb.com/title/".$strmovieidimdb."/\" target=\"_blank\" rel=\"noreferrer\"><img src=\"images/IMDb-icon.png\" width=\"31\" height=\"16\" alt=\"IMDb\" title=\"IMDb\"></a>";
@@ -3617,7 +3642,7 @@ function f_serielistdisplay($lngserieid,$strserietitle,$strserieoriginaltitle,$s
 	if ($intdebug) {
 		echo "<br />f_serielistdisplay($lngserieid,'$strserietitle','$strserieoriginaltitle',$strpersoncreditreleaseyear,$strseriedatrelease,'$strseriedatlastair','$strserieidimdb',$dblaveragerating,'$strserieoverview','$strserieposterpath','$strseriegenres',$intdisplaylevel,$dblsimscore=0,'$strvaluetype')";
 	}
-	$strserieurl="serie.php?serieid=".$lngserieid;
+	$strserieurl=f_listpageurl("series",$lngserieid,"serie.php?serieid=".$lngserieid);
 	$strseriereleaseyear=substr($strseriedatrelease,0,4);
 	$strserielastairyear=($strseriedatlastair!="" ? substr($strseriedatlastair,0,4) : "");
 	$strserietitleyear=$strserietitle." (".$strseriereleaseyear."-".$strserielastairyear.")";
@@ -3631,10 +3656,10 @@ function f_serielistdisplay($lngserieid,$strserietitle,$strserieoriginaltitle,$s
 		echo "<tr>";
 		echo "<td>";
 		echo f_pluginhtml("list.row.prefix",$arrrowcontext);
-		echo "<strong><a href=\"".$strserieurl."\">".$strserietitleyear."</a></strong>";
+		echo "<strong>".f_linkopen($strserieurl)."".$strserietitleyear."".f_linkclose($strserieurl)."</strong>";
 		if ($strserieoriginaltitle!=$strserietitle && $strserieoriginaltitle!="") {
 			$strserieoriginaltitleyear=$strserieoriginaltitle." (".$strseriereleaseyear."-".$strserielastairyear.")";
-			echo " AKA <strong><a href=\"".$strserieurl."\">".$strserieoriginaltitleyear."</a></strong>";
+			echo " AKA <strong>".f_linkopen($strserieurl)."".$strserieoriginaltitleyear."".f_linkclose($strserieurl)."</strong>";
 		}
 		if ($strserieidimdb!="") {
 			echo " <a href=\"https://www.imdb.com/title/".$strserieidimdb."/\" target=\"_blank\" rel=\"noreferrer\"><img src=\"images/IMDb-icon.png\" width=\"31\" height=\"16\" alt=\"IMDb\" title=\"IMDb\"></a>";
@@ -3664,13 +3689,13 @@ function f_serielistdisplay($lngserieid,$strserietitle,$strserieoriginaltitle,$s
 			break;
 		}
 		echo "<tr>";
-		echo "<td valign=\"top\"><a href=\"".$strserieurl."\"><img src=\"".f_getmovieposterpicture($strserieposterpath,2)."\" alt=\"".$strserietitleyear."\" title=\"".$strserietitleyear."\" width=\"".$lngwidth."\" height=\"".$lngheight."\" /></a></td>";
+		echo "<td valign=\"top\">".f_linkopen($strserieurl)."<img src=\"".f_getmovieposterpicture($strserieposterpath,2)."\" alt=\"".$strserietitleyear."\" title=\"".$strserietitleyear."\" width=\"".$lngwidth."\" height=\"".$lngheight."\" />".f_linkclose($strserieurl)."</td>";
 		echo "<td valign=\"top\">";
 		echo f_pluginhtml("list.row.prefix",$arrrowcontext);
-		echo "<strong><a href=\"".$strserieurl."\">$strserietitleyear</a></strong>";
+		echo "<strong>".f_linkopen($strserieurl)."$strserietitleyear".f_linkclose($strserieurl)."</strong>";
 		if ($strserieoriginaltitle!=$strserietitle && $strserieoriginaltitle!="") {
 			$strserieoriginaltitleyear=$strserieoriginaltitle." (".$strseriereleaseyear."-".$strserielastairyear.")";
-			echo " AKA <strong><a href=\"".$strserieurl."\">".$strserieoriginaltitleyear."</a></strong>";
+			echo " AKA <strong>".f_linkopen($strserieurl)."".$strserieoriginaltitleyear."".f_linkclose($strserieurl)."</strong>";
 		}
 		if ($strserieidimdb!="") {
 			echo " <a href=\"https://www.imdb.com/title/".$strserieidimdb."/\" target=\"_blank\" rel=\"noreferrer\"><img src=\"images/IMDb-icon.png\" width=\"31\" height=\"16\" alt=\"IMDb\" title=\"IMDb\"></a>";
@@ -3735,7 +3760,7 @@ function f_personlistdisplay($lngpersonid,$strpersonname,$strpersonbiography,$st
 	if ($intdebug) {
 		echo "<br />f_personlistdisplay($lngpersonid,'$strpersonname','$strpersonbiography',$strpersonbirthdate,$strpersondeathdate,'$strpersonidimdb','$strpersonprofilepath',$intdisplaylevel)";
 	}
-	$strpersonurl="person.php?personid=".$lngpersonid;
+	$strpersonurl=f_listpageurl("persons",$lngpersonid,"person.php?personid=".$lngpersonid);
 	
 	switch ($intdisplaylevel) {
 	case 1:
@@ -3744,7 +3769,7 @@ function f_personlistdisplay($lngpersonid,$strpersonname,$strpersonbiography,$st
 		echo "<td>";
 		//Hook list.row.prefix: badges and links of the plugins before the name
 		echo f_pluginhtml("list.row.prefix",array("type"=>"person","id"=>$lngpersonid,"title"=>$strpersonname,"originaltitle"=>"","year"=>"","imdbid"=>$strpersonidimdb,"level"=>$intdisplaylevel));
-		echo "<strong><a href=\"".$strpersonurl."\">".$strpersonname."</a></strong>";
+		echo "<strong>".f_linkopen($strpersonurl)."".$strpersonname."".f_linkclose($strpersonurl)."</strong>";
 		if ($strpersonidimdb!="") {
 			echo " <a href=\"https://www.imdb.com/title/".$strpersonidimdb."/\" target=\"_blank\" rel=\"noreferrer\"><img src=\"images/IMDb-icon.png\" width=\"31\" height=\"16\" alt=\"IMDb\" title=\"IMDb\"></a>";
 		}
@@ -3765,9 +3790,9 @@ function f_personlistdisplay($lngpersonid,$strpersonname,$strpersonbiography,$st
 			break;
 		}
 		echo "<tr>";
-		echo "<td valign=\"top\"><a href=\"".$strpersonurl."\"><img src=\"".f_getpersonprofilepicture($strpersonprofilepath,2)."\" alt=\"".$strpersonname."\" title=\"".$strpersonname."\" width=\"".$lngwidth."\" height=\"".$lngheight."\" style=\"background-color: white;\" /></a></td>";
+		echo "<td valign=\"top\">".f_linkopen($strpersonurl)."<img src=\"".f_getpersonprofilepicture($strpersonprofilepath,2)."\" alt=\"".$strpersonname."\" title=\"".$strpersonname."\" width=\"".$lngwidth."\" height=\"".$lngheight."\" style=\"background-color: white;\" />".f_linkclose($strpersonurl)."</td>";
 		echo "<td valign=\"top\">";
-		echo "<strong><a href=\"".$strpersonurl."\">$strpersonname</a></strong>";
+		echo "<strong>".f_linkopen($strpersonurl)."$strpersonname".f_linkclose($strpersonurl)."</strong>";
 		if ($strpersonidimdb!="") {
 			echo " <a href=\"https://www.imdb.com/name/".$strpersonidimdb."/\" target=\"_blank\" rel=\"noreferrer\"><img src=\"images/IMDb-icon.png\" width=\"31\" height=\"16\" alt=\"IMDb\" title=\"IMDb\"></a>";
 		}

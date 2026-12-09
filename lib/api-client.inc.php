@@ -270,6 +270,35 @@ function f_apicollectionpage($strpath,$arrquery,$strcollection,&$lngpage,$lngrow
 	return array();
 }
 
+function f_apitmdblookup($arrids) {
+	//Purpose: Which TMDb ids of an answer of TMDb itself (a search, the trending lists) have a
+	//			page in the read-model, with the IMDb fields of their card
+	//Params:	$arrids: ids per kind, array("movies"=>array(603,...), "series"=>..., "persons"=>...,
+	//			"collections"=>..., "lists"=>...); kinds may be left out
+	//Returns: The answer of /lookup/tmdb, every kind present: an array keyed by the TMDb id of
+	//			the ids that have a record (movies and series map to ID_IMDB, IMDB_RATING,
+	//			IMDB_VOTES, persons to ID_IMDB, collections and lists to the id of the collection
+	//			page). When the API does not answer, the kinds stay empty: the page then links
+	//			nothing, rather than rows whose page might not exist.
+	$arrresult=array("movies"=>array(),"series"=>array(),"persons"=>array(),"collections"=>array(),"lists"=>array());
+	foreach ($arrresult as $strkind=>$arrunused) {
+		$arrkindids=array();
+		foreach ((isset($arrids[$strkind]) && is_array($arrids[$strkind])) ? $arrids[$strkind] : array() as $varid) {
+			if ((int)$varid>0) {
+				$arrkindids[(int)$varid]=true;
+			}
+		}
+		//The API takes at most 100 ids of a kind per call
+		foreach (array_chunk(array_keys($arrkindids),100) as $arrchunk) {
+			$arranswer=f_apiget("/lookup/tmdb",array($strkind=>implode(",",$arrchunk)));
+			if (is_array($arranswer) && isset($arranswer[$strkind]) && is_array($arranswer[$strkind])) {
+				$arrresult[$strkind]=$arrresult[$strkind]+$arranswer[$strkind];
+			}
+		}
+	}
+	return $arrresult;
+}
+
 function f_apicollectiontotal($arrrecord,$strcollection) {
 	//Purpose: Number of rows of an embedded list, as the API counts it
 	//Returns: pagination.<list>.total, or the number of rows received when the block is absent

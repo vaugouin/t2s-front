@@ -2,20 +2,21 @@
 ini_set('memory_limit', -1);
 ini_set('max_execution_time',-1);
 
+//TMDb is the source of this page; the API says which of its rows have a page here (no
+//database connection is opened for it).
+$intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 
-$strsearch=trim(f_request2("search"));
-//echo "<br \>\$strsearch='$strsearch'";
-$strsearch = str_replace("&\#039;","'",$strsearch);
+//The search as typed: escaped where it is written into the page, encoded where it goes to TMDb
+$strsearch=f_apirequeststring("search");
 
-if ($intdbavailable) {
-	//Database is available
+{
 	f_headerdisplay(get_movie_string('lib_serie_search'));
 	echo "<h1><a href=\"serie-search.php\">".get_movie_string('lib_serie_search')."</a></h1>";
 	echo "<form method=\"GET\" name=\"frmmain\">";
 	echo "<strong>".get_movie_string('lib_search_prompt')."</strong>&nbsp;";
-	echo "<input type=\"text\" name=\"search\" id=\"search\" value=\"".$strsearch."\" class=\"responsive-input\" placeholder=\"" . get_movie_string("lib_t2s_search_placeholder") . "\" maxlength=\"500\">";
+	echo "<input type=\"text\" name=\"search\" id=\"search\" value=\"".f_htmlattr($strsearch)."\" class=\"responsive-input\" placeholder=\"" . get_movie_string("lib_t2s_search_placeholder") . "\" maxlength=\"500\">";
 	echo "<br />";
 	echo "<input type=\"submit\" name=\"val\" value=\"".get_movie_string('lib_search_button')."\" >";
 	echo "</form>";
@@ -53,6 +54,8 @@ if ($intdbavailable) {
 					echo "<h2>".get_movie_string('lib_search_result')." ".$lngtotalresults." ".$strlibserieitem."</h2>";
 					echo "<table>";
 				}
+				//Which of these rows have a page: the others are shown without a link
+				$arrlistpagefilter=f_apitmdblookup(array("series"=>array_column($jsonsearchserie["results"],"id")));
 				foreach ($jsonsearchserie["results"] as $onekey => $onecontent) {
 					$lngserieid=$onecontent['id'];
 					$strserietitle=$onecontent['name'];
@@ -63,9 +66,12 @@ if ($intdbavailable) {
 					$strseriereleaseyear=substr($strseriedatfirstair,0,4);
 					$strserietitleyear=$strserietitle." (".$strseriereleaseyear.")";
 					$strseriegenres="";
-					$strserieidimdb=f_descfromcode("T_WC_TMDB_SERIE","ID_SERIE","ID_IMDB",$lngserieid);
-					$strserieoriginaltitle=f_descfromcode("T_WC_TMDB_SERIE","ID_SERIE","ORIGINAL_TITLE",$lngserieid);
-					f_imdbratingvotes($strserieidimdb,$dblaveragerating,$lngimdbvotes);
+					//IMDb id, rating and votes from the read-model, for the rows that have a page
+					$arrserieknown=$arrlistpagefilter["series"][(string)$lngserieid] ?? array();
+					$strserieidimdb=(string)($arrserieknown["ID_IMDB"] ?? "");
+					$strserieoriginaltitle=(string)($onecontent['original_name'] ?? "");
+					$dblaveragerating=(float)($arrserieknown["IMDB_RATING"] ?? 0);
+					$lngimdbvotes=(int)($arrserieknown["IMDB_VOTES"] ?? 0);
 					$lngdisplayorder++;
 					f_serielistdisplay($lngserieid,$strserietitle,$strserieoriginaltitle,"",$strseriedatfirstair,$strseriedatlastair,$strserieidimdb,$dblaveragerating,$strserieoverview,$strserieposterpath,$strseriegenres,3,0,"float",$lngimdbvotes);
 				}
@@ -97,11 +103,6 @@ if ($intdbavailable) {
 	//Hook page.beforefooter: blocks of the plugins at the end of the page
 	echo f_pluginhtml("page.beforefooter",array("page"=>"serie-search"));
 	f_footerdisplay();
-} else {
-	//Database is NOT available
-	$strmessage=get_movie_string('lib_db_not_available');
-	f_headerdisplay($strmessage);
-	echo "<h1>".$strmessage."</h1>";
 }
 
 ?>

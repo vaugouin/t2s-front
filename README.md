@@ -233,6 +233,7 @@ php test/samples-format-test.php          # needs the mbstring extension
 php test/social-ids-test.php
 php test/swipe-viewer-test.php            # needs node on the PATH for one check
 php test/t2s-representation-test.php      # needs node on the PATH for one check
+php test/tmdb-lookup-test.php
 php test/vision-image-test.php            # needs node on the PATH for one check
 php test/wikipedia-md-render-test.php
 php test/work-properties-format-test.php

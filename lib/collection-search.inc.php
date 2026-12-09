@@ -2,19 +2,21 @@
 ini_set('memory_limit', -1);
 ini_set('max_execution_time',-1);
 
+//TMDb is the source of this page; the API says which of its rows have a page here (no
+//database connection is opened for it).
+$intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 
-$strsearch=trim(f_request2("search"));
-$strsearch = str_replace("&\#039;","'",$strsearch);
+//The search as typed: escaped where it is written into the page, encoded where it goes to TMDb
+$strsearch=f_apirequeststring("search");
 
-if ($intdbavailable) {
-	//Database is available
+{
 	f_headerdisplay(get_movie_string('lib_collection_search'));
 	echo "<h1><a href=\"collection-search.php\">".get_movie_string('lib_collection_search')."</a></h1>";
 	echo "<form method=\"GET\" name=\"frmmain\">";
 	echo "<strong>".get_movie_string('lib_search_prompt')."</strong>&nbsp;";
-	echo "<input type=\"text\" name=\"search\" id=\"search\" value=\"".$strsearch."\" class=\"responsive-input\" placeholder=\"" . get_movie_string("lib_t2s_search_placeholder") . "\" maxlength=\"500\">";
+	echo "<input type=\"text\" name=\"search\" id=\"search\" value=\"".f_htmlattr($strsearch)."\" class=\"responsive-input\" placeholder=\"" . get_movie_string("lib_t2s_search_placeholder") . "\" maxlength=\"500\">";
 	echo "<br />";
 	echo "<input type=\"submit\" name=\"val\" value=\"".get_movie_string('lib_search_button')."\" >";
 	echo "</form>";
@@ -52,6 +54,8 @@ if ($intdbavailable) {
 					echo "<h2>".get_movie_string('lib_search_result')." ".$lngtotalresults." ".get_movie_string('lib_collection_item')."</h2>";
 					echo "<table>";
 				}
+				//Which of these collections have a page: the others are shown without a link
+				$arrlistpagefilter=f_apitmdblookup(array("collections"=>array_column($jsonsearchcollection["results"],"id")));
 				foreach ($jsonsearchcollection["results"] as $onekey => $onecontent) {
 					$lngcollectionid=$onecontent['id'];
 					$strcollectionname=$onecontent['name'];
@@ -59,7 +63,7 @@ if ($intdbavailable) {
 					$strcollectionoverview=$onecontent['overview'];
 					$lngdisplayorder++;
 					
-					$strcollectionurl="collection.php?collectionid=".$lngcollectionid;
+					$strcollectionurl=f_listpageurl("collections",$lngcollectionid,"collection.php?collectionid=".$lngcollectionid);
 					
 					//echo "<br />".$strcollectionposterpath;
 					//echo "<br />".$strcollectionname;
@@ -70,8 +74,8 @@ if ($intdbavailable) {
 					}
 					
 					echo "<tr>";
-					echo "<td valign=\"top\"><a href=\"".$strcollectionurl."\"><img src=\"".$strtmdbcollectionimagespathbaseurl.$strcollectionposterpath."\" alt=\"".$strcollectionname."\" title=\"".$strcollectionname."\" width=\"65\" height=\"98\" style=\"background-color: white;\" /></a></td>";
-					echo "<td valign=\"top\"><strong><a href=\"".$strcollectionurl."\">$strcollectionname</a></strong>";
+					echo "<td valign=\"top\">".f_linkopen($strcollectionurl)."<img src=\"".$strtmdbcollectionimagespathbaseurl.$strcollectionposterpath."\" alt=\"".$strcollectionname."\" title=\"".$strcollectionname."\" width=\"65\" height=\"98\" style=\"background-color: white;\" />".f_linkclose($strcollectionurl)."</td>";
+					echo "<td valign=\"top\"><strong>".f_linkhtml($strcollectionurl,$strcollectionname)."</strong>";
 					//echo "<br />$strcollectiondatrelease";
 					echo "<br />$strcollectionoverview";
 					echo "</tr>";
@@ -107,11 +111,6 @@ if ($intdbavailable) {
 	echo f_searchlink("Le Seigneur des Anneaux");
 	
 	f_footerdisplay();
-} else {
-	//Database is NOT available
-	$strmessage=get_movie_string('lib_db_not_available');
-	f_headerdisplay($strmessage);
-	echo "<h1>".$strmessage."</h1>";
 }
 
 ?>
