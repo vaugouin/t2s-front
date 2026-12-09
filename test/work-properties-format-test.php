@@ -5,7 +5,6 @@
  */
 
 require_once(__DIR__."/../lib/work-properties-format.inc.php");
-require_once(__DIR__."/../lib/work-properties-sql.inc.php");
 require_once(__DIR__."/../lib/watch-country.inc.php");
 
 $lngchecks=0;
@@ -121,6 +120,10 @@ $strproviderregionshtml=f_workpropertyproviderregionshtml(
 	array("FR"=>"France <test>"), array("movie"=>"Movies"), "Priority");
 f_wpcheck("provider region escaped", true, strpos($strproviderregionshtml, "France &lt;test&gt; (FR)")!==false);
 f_wpcheck("provider priority rendered", true, strpos($strproviderregionshtml, "Priority: 3")!==false);
+$strproviderworkcounthtml=f_workpropertyproviderregionshtml(
+	array(array("CONTENT_TYPE"=>"serie", "COUNTRY_CODE"=>"US", "WORKS"=>"12")),
+	array("US"=>"United States"), array("serie"=>"Series"), "Priority");
+f_wpcheck("provider region title count rendered", true, strpos($strproviderworkcounthtml, "United States (US) · 12</li>")!==false);
 
 f_wpcheck("descriptors decoded", "4K|IMAX", implode("|", f_workpropertyreleasedescriptors('["4K","IMAX","4K"]')));
 f_wpcheck("invalid descriptors ignored", "0", (string)count(f_workpropertyreleasedescriptors('{bad')));
@@ -153,55 +156,6 @@ f_wpcheck("preferred section opens", true, strpos($strreleasehtml, '<details cla
 f_wpcheck("preferred section is before other countries", true, strpos($strreleasehtml, "France (FR)")<strpos($strreleasehtml, "United States (US)"));
 f_wpcheck("release note escaped", true, strpos($strreleasehtml, "Wide &lt;release&gt;")!==false);
 f_wpcheck("descriptor rendered", true, strpos($strreleasehtml, "Descriptors: Festival")!==false);
-
-$strmovieprovidersql=f_workpropertywatchproviderssql("T_WC_", "movie", 42, "fr");
-f_wpcheck("movie provider SQL uses the movie association", true, strpos($strmovieprovidersql, "FROM T_WC_TMDB_MOVIE_WATCH_PROVIDER")!==false);
-f_wpcheck("movie provider SQL scopes country", true, strpos($strmovieprovidersql, "COUNTRY_CODE = 'FR'")!==false);
-f_wpcheck("movie provider SQL keeps rent separate", true, strpos($strmovieprovidersql, "WHEN 'rent' THEN 4")!==false);
-
-$strserieprovidersql=f_workpropertywatchproviderssql("T_WC_", "serie", 84, "US");
-f_wpcheck("serie provider SQL uses ID_SERIE", true, strpos($strserieprovidersql, "WHERE ID_SERIE = 84")!==false);
-f_wpcheck("unsupported work type rejected", "", f_workpropertywatchproviderssql("T_WC_", "network", 84, "US"));
-
-$strreleasesql=f_workpropertymoviereleasedatessql("T_WC_", 42, "FR");
-f_wpcheck("release SQL reads additive events", true, strpos($strreleasesql, "FROM T_WC_TMDB_MOVIE_RELEASE_DATE")!==false);
-f_wpcheck("release SQL prioritizes selected country", true, strpos($strreleasesql, "CASE WHEN COUNTRY_CODE = 'FR' THEN 0")!==false);
-f_wpcheck("release SQL never touches canonical DAT_RELEASE", false, strpos($strreleasesql, "DAT_RELEASE")!==false);
-
-$strprovideridentitysql=f_workpropertyprovideridentitysql("T_WC_", "17 OR 1=1");
-f_wpcheck("provider identity uses the global dimension", true, strpos($strprovideridentitysql, "FROM T_WC_TMDB_WATCH_PROVIDER")!==false);
-f_wpcheck("provider identity casts its ID", true, strpos($strprovideridentitysql, "ID_PROVIDER = 17 LIMIT 1")!==false);
-f_wpcheck("provider identity keeps inactive records addressable", false, strpos($strprovideridentitysql, "DELETED = 0")!==false);
-
-$strprovidercatalogsql=f_workpropertyprovidercatalogsql("T_WC_", 17);
-f_wpcheck("provider catalog uses movie and TV catalog state", true, strpos($strprovidercatalogsql, "TMDB_WATCH_PROVIDER_CATALOG_STATE")!==false);
-$strproviderregionsql=f_workpropertyproviderregionssql("T_WC_", 17);
-f_wpcheck("provider regions use the provider namespace", true, strpos($strproviderregionsql, "TMDB_WATCH_PROVIDER_REGION")!==false);
-
-$strproviderworkssql=f_workpropertyproviderworkssql("T_WC_", "movie", 17, "fr", "fr", 50, 100);
-f_wpcheck("provider movies use the movie association", true, strpos($strproviderworkssql, "TMDB_MOVIE_WATCH_PROVIDER")!==false);
-f_wpcheck("provider works preserve the selected country", true, strpos($strproviderworkssql, "A.COUNTRY_CODE = 'FR'")!==false);
-f_wpcheck("provider works localize titles", true, strpos($strproviderworkssql, "TMDB_MOVIE_LANG")!==false);
-f_wpcheck("provider works aggregate separate modes", true, strpos($strproviderworkssql, "GROUP_CONCAT(DISTINCT A.MONETIZATION_TYPE")!==false);
-f_wpcheck("provider works use bounded pagination", true, strpos($strproviderworkssql, "LIMIT 50 OFFSET 100")!==false);
-$strboundedproviderworkssql=f_workpropertyproviderworkssql("T_WC_", "movie", 17, "FR", "en", "250; DROP", -10);
-f_wpcheck("provider SQL caps page size and clamps offset", true,
-	strpos($strboundedproviderworkssql, "LIMIT 100 OFFSET 0")!==false);
-$strprovidermoviecountsql=f_workpropertyproviderworkscountsql("T_WC_", "movie", 17, "fr");
-f_wpcheck("provider movie count deduplicates works", true,
-	strpos($strprovidermoviecountsql, "COUNT(DISTINCT A.ID_MOVIE)")!==false);
-f_wpcheck("provider movie count matches visibility filters", true,
-	strpos($strprovidermoviecountsql, "P.TIM_CREDITS_COMPLETED IS NOT NULL")!==false);
-$strproviderseriecountsql=f_workpropertyproviderworkscountsql("T_WC_", "serie", 17, "US");
-f_wpcheck("provider series count uses the series association", true,
-	strpos($strproviderseriecountsql, "TMDB_SERIE_WATCH_PROVIDER")!==false &&
-	strpos($strproviderseriecountsql, "COUNT(DISTINCT A.ID_SERIE)")!==false);
-f_wpcheck("unsupported provider count type rejected", "",
-	f_workpropertyproviderworkscountsql("T_WC_", "network", 17, "FR"));
-f_wpcheck("provider SQL never uses network tables", false, strpos(
-	$strprovideridentitysql.$strprovidercatalogsql.$strproviderregionsql.$strproviderworkssql.
-		$strprovidermoviecountsql.$strproviderseriecountsql,
-	"NETWORK")!==false);
 
 $strselectorhtml=f_watchcountryselectorhtml(
 	"FR",

@@ -420,6 +420,10 @@ function f_workpropertyproviderregionshtml($arrrows, $arrcountrylabels,
 			$strcountrylabel=$arrcountrylabels[$strcountrycode] ?? $strcountrycode;
 			$strhtml.="<li>".f_workpropertyescape($strcountrylabel)." (".
 				f_workpropertyescape($strcountrycode).")";
+			//WORKS: the number of read-model titles the provider offers in that country
+			if (isset($arrregion["WORKS"])) {
+				$strhtml.=" · ".(int)$arrregion["WORKS"];
+			}
 			if (isset($arrregion["PROVIDER_DISPLAY_PRIORITY"]) && $arrregion["PROVIDER_DISPLAY_PRIORITY"]!=="") {
 				$strhtml.=" · ".f_workpropertyescape($strprioritylabel).": ".
 					(int)$arrregion["PROVIDER_DISPLAY_PRIORITY"];
