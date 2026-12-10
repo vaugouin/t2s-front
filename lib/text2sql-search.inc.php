@@ -22,6 +22,9 @@ include(__DIR__."/vision-image.inc.php");
 //Side-effect-free helpers of the thumbs up / down under the answer: the markup and the script.
 //The vote itself goes through the same-origin shim html/app/feedback.php, which holds the key.
 include(__DIR__."/feedback-ui.inc.php");
+//Side-effect-free helpers that turn a worded API error (a question that needs a clarification,
+//a question the database cannot answer, a query too heavy) into the sentence a visitor reads.
+include(__DIR__."/t2s-error.inc.php");
 //Side-effect-free mirror of voice-agent's result representations (number card,
 //stat strip, ranked bars, table), chosen from the hint the API returns.
 include(__DIR__."/t2s-representation.inc.php");
@@ -482,8 +485,25 @@ if ($intdbavailable) {
 				($strsearch=="" && $strquestionhashed=="" && $strimageref!=""?(string)get_movie_string('lib_t2s_image_only_unsupported'):"")
 			);
 		}
+		//A worded error replaces the answer and its "Error: ..." line: the visitor reads one
+		//sentence written for them (the question the API asks back, or why nothing could be
+		//searched), never the field written for whoever maintains the pipeline. Empty for any
+		//other error, which keeps its line below.
+		$strt2svisitorerror=f_t2serrorsentence(
+			$jsontext2sql,
+			array(
+				"clarification" => (string)get_movie_string('lib_t2s_error_clarification'),
+				"unanswerable" => (string)get_movie_string('lib_t2s_error_unanswerable'),
+				"timeout" => (string)get_movie_string('lib_t2s_error_timeout')
+			)
+		);
 		if (!$intloadmore) {
-			if ($stranswer!="") {
+			if ($strt2svisitorerror!="") {
+				//In place of the answer, not under it: on a query that was refused or interrupted,
+				//the answer was written before and announces rows that never came.
+				echo "<br /><a name=\"answer\"></a>";
+				echo f_htmlspecialchars($strt2svisitorerror);
+			} elseif ($stranswer!="") {
 				echo "<br /><a name=\"answer\"></a>";
 				//echo get_movie_string('lib_t2s_answer');
 				echo f_htmlspecialchars($stranswer);
@@ -499,7 +519,7 @@ if ($intdbavailable) {
 			echo "}\n";
 			echo "})();\n";
 			echo "</script>";
-			if ($strerror!="") {
+			if ($strerror!="" && $strt2svisitorerror=="") {
 				//The error line is printed OUTSIDE the <details>, so it is not part of the copied
 				//wrapper. It carries an id and the copy button reads it back from the DOM, rather
 				//than being rebuilt in JavaScript, so it cannot drift from what is displayed.
@@ -528,6 +548,13 @@ if ($intdbavailable) {
 			echo "<div id=\"t2stracebody\">";
 			if ($strjustification!="") {
 				echo "<br />".get_movie_string('lib_t2s_justification').f_htmlspecialchars($strjustification);
+			}
+			if ($strerror!="" && $strt2svisitorerror!="") {
+				//The raw error of a worded outcome, with its code: kept for whoever debugs the run,
+				//inside the trace block, so the copy button takes it with the rest. No id here:
+				//the copy reads #t2straceerror AND this block, and would paste the line twice.
+				$strt2serrorcode=isset($jsontext2sql['error_code'])?trim((string)$jsontext2sql['error_code']):"";
+				echo "<br />".get_movie_string('lib_t2s_error').f_htmlspecialchars($strerror).($strt2serrorcode!=""?" [".f_htmlspecialchars($strt2serrorcode)."]":"");
 			}
 		}
 		/*
@@ -689,7 +716,7 @@ if ($intdbavailable) {
 			)."</script>";
 			$strt2sfeedbackrep=isset($jsontext2sql['representation']) ? trim((string)$jsontext2sql['representation']) : "";
 			$intt2sfeedbackdefer=($strrender=="card" && isset($jsontext2sql['result']) && is_array($jsontext2sql['result']) && $strt2sfeedbackrep!=""
-				&& (count($jsontext2sql['result'])>0 || ($strt2sfeedbackrep=="verdict" && isset($jsontext2sql['summary_facts']) && is_array($jsontext2sql['summary_facts']))));
+				&& (count($jsontext2sql['result'])>0 || ($strerror=="" && $strt2sfeedbackrep=="verdict" && isset($jsontext2sql['summary_facts']) && is_array($jsontext2sql['summary_facts']))));
 			if (!$intt2sfeedbackdefer) {
 				echo $strt2sfeedbackbar.$strt2sfeedbackscript;
 				$strt2sfeedbackscript="";
@@ -979,8 +1006,11 @@ if ($intdbavailable) {
 				//reload or a shared URL carries render= and asks the API once, like any page load
 				//(the question is then answered from the API cache, retrieve_from_cache).
 				//Phase 2 lot B: a verdict on an empty result has no row and still an answer (No,
-				//summary_facts with a count of 0): it is drawn, not the "no results" line
-				$intt2sverdictempty=($lngrowcount==0 && isset($jsontext2sql['representation']) && trim((string)$jsontext2sql['representation'])=="verdict"
+				//summary_facts with a count of 0): it is drawn, not the "no results" line.
+				//Never with an error: no row then means that no query answered (a question the API
+				//declined, a query interrupted), and a large "No" would state the opposite. The
+				//condition that defers the thumbs, above, carries the same test.
+				$intt2sverdictempty=($strerror=="" && $lngrowcount==0 && isset($jsontext2sql['representation']) && trim((string)$jsontext2sql['representation'])=="verdict"
 					&& isset($jsontext2sql['summary_facts']) && is_array($jsontext2sql['summary_facts']));
 				$intt2sanswer=($lngrowcount > 0 || $intt2sverdictempty);
 				$strt2srepactive=$intt2sanswer ? f_t2srep_active($jsontext2sql, $strt2srepoverride) : "";
@@ -2741,7 +2771,9 @@ if ($intdbavailable) {
 					}
 					echo "</div>";
 				} else {
-					if (!$intloadmore) {
+					//Not under a worded error: nothing was searched, so "No results found" would
+					//read as the outcome of a search.
+					if (!$intloadmore && $strt2svisitorerror=="") {
 						echo "<div class=\"search-poster-results\"><div class=\"muted\" style=\"margin-top:12px;\">".get_movie_string('lib_t2s_no_results')."</div></div>";
 					}
 				}

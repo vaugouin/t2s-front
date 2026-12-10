@@ -232,6 +232,7 @@ php test/private-mode-test.php
 php test/samples-format-test.php          # needs the mbstring extension
 php test/social-ids-test.php
 php test/swipe-viewer-test.php            # needs node on the PATH for one check
+php test/t2s-error-test.php
 php test/t2s-representation-test.php      # needs node on the PATH for one check
 php test/tmdb-lookup-test.php
 php test/vision-image-test.php            # needs node on the PATH for one check
@@ -252,6 +253,7 @@ php test/work-properties-format-test.php
 | `plugins-test.php` | `lib/plugins.inc.php`: registry, listener order, loader, page and asset lookups; the 404 of `x.php`; every hook of the core is documented above |
 | `private-mode-test.php` | `lib/private-mode.inc.php`: the prefix list, private and public prefixes, language and language switch, the HTTP 403 guard, and its presence wherever the read-write account is asked for |
 | `samples-format-test.php` | `lib/samples-format.inc.php`: the samples showcase rules |
+| `t2s-error-test.php` | `lib/t2s-error.inc.php`: the sentence the search page prints in place of the answer when the API words an error for the visitor (a clarification, a question the database cannot answer, a query too heavy), the older API shape, and the errors that keep their line |
 | `t2s-representation-test.php` | `lib/t2s-representation.inc.php`: the result representations of the search page, with fixtures in `t2s-representation-fixtures.php` |
 | `vision-image-test.php` | `lib/vision-image.inc.php`: image format sniffing, the image reference whitelist, the JavaScript of the picture search |
 | `wikipedia-md-render-test.php` | `lib/wikipedia-md.inc.php`: Wikipedia section Markdown rendered as HTML |

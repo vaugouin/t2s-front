@@ -590,6 +590,11 @@ $movie_strings = [
         'lib_t2s_answer' => 'Answer: ',
         'lib_t2s_justification' => 'Justification: ',
         'lib_t2s_error' => 'Error: ',
+        //The three outcomes the search API words for a visitor. Printed in place of the answer when
+        //the API sent a code and no sentence of its own, and always for a query too heavy.
+        'lib_t2s_error_clarification' => 'I could not tell which film, series or person this question is about. Could you add a detail, such as a title, a name or a year?',
+        'lib_t2s_error_unanswerable' => 'I could not find a reliable way to answer this question from the database. Try asking it differently, or name a film, a series or a person.',
+        'lib_t2s_error_timeout' => 'This question needs a search too heavy for the database to finish in time. Try a narrower question.',
         'lib_byok_title' => 'Your OpenAI API key',
         'lib_byok_intro' => 'This demo runs on your own OpenAI account: each question is billed to your key. Browsing the movie, series and person pages is free.',
         'lib_byok_label' => 'OpenAI API key',
@@ -1320,6 +1325,9 @@ $movie_strings = [
         'lib_t2s_answer' => 'Réponse : ',
         'lib_t2s_justification' => 'Justification : ',
         'lib_t2s_error' => 'Erreur : ',
+        'lib_t2s_error_clarification' => 'Je n\'ai pas réussi à déterminer de quel film, de quelle série ou de quelle personne parle cette question. Pouvez-vous ajouter un détail, par exemple un titre, un nom ou une année ?',
+        'lib_t2s_error_unanswerable' => 'Je n\'ai pas trouvé de moyen fiable de répondre à cette question à partir de la base. Essayez de la formuler autrement, ou nommez un film, une série ou une personne.',
+        'lib_t2s_error_timeout' => 'Cette question demande une recherche trop lourde pour que la base réponde à temps. Essayez une question plus précise.',
         'lib_byok_title' => 'Votre clé API OpenAI',
         'lib_byok_intro' => 'Cette démo fonctionne avec votre propre compte OpenAI : chaque question est facturée sur votre clé. La consultation des pages de films, de séries et de personnes est gratuite.',
         'lib_byok_label' => 'Clé API OpenAI',
