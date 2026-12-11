@@ -11,9 +11,15 @@ include_once(__DIR__."/samples-format.inc.php");
 
 //Same colour resolution as the search page: request, then cookie, then the site default. The
 //cookie is read and never written here, so looking at the other colour does not switch the search.
-$strapicolor=trim(f_request2("apicolor"));
-if (!f_requestisfieldset("apicolor") && isset($_COOKIE['apicolor'])) {
-	$strapicolor=trim($_COOKIE['apicolor']);
+//Only in private mode: a public or demo page calls the default slot alone, like the search and
+//the settings, and a visitor must not be sent to an instance that may be stopped.
+$intsamplescolorchoice=(!empty($intprivate) && empty($intbyok));
+$strapicolor="";
+if ($intsamplescolorchoice) {
+	$strapicolor=trim(f_request2("apicolor"));
+	if (!f_requestisfieldset("apicolor") && isset($_COOKIE['apicolor'])) {
+		$strapicolor=trim($_COOKIE['apicolor']);
+	}
 }
 if ($strapicolor!="Blue" && $strapicolor!="Green") {
 	$strapicolor=$strtext2sqlapicolor;
@@ -42,8 +48,10 @@ echo "<p class=\"muted\">".get_movie_string('lib_samples_intro')."</p>";
 echo "<p>";
 echo "API <strong>".f_htmlspecialchars($strapicolor)."</strong> ".f_htmlspecialchars($strapiversion);
 echo " · <code>GET /samples?set=".f_htmlspecialchars($strsampleset)."&amp;ui_language=".f_htmlspecialchars($struilang)."</code>";
-$strothercolor=($strapicolor=="Blue" ? "Green" : "Blue");
-echo " · <a href=\"".f_htmlattr($fnurl($strothercolor,$strsampleset))."\">".f_htmlspecialchars(get_movie_string('lib_samples_switch_color')." ".$strothercolor)."</a>";
+if ($intsamplescolorchoice) {
+	$strothercolor=($strapicolor=="Blue" ? "Green" : "Blue");
+	echo " · <a href=\"".f_htmlattr($fnurl($strothercolor,$strsampleset))."\">".f_htmlspecialchars(get_movie_string('lib_samples_switch_color')." ".$strothercolor)."</a>";
+}
 $strotherset=($strsampleset=="showcase" ? "sample" : "showcase");
 echo " · <a href=\"".f_htmlattr($fnurl($strapicolor,$strotherset))."\">".f_htmlspecialchars(get_movie_string('lib_samples_set_'.$strotherset))."</a>";
 echo "</p>";

@@ -134,7 +134,13 @@ f_headerdisplay(get_movie_string('lib_videos_gallery'),"",array(),$strgalleryhea
 				$strelem.="<span class=\"videothumb\"><img loading=\"lazy\" decoding=\"async\" src=\"".$strthumburl."\" alt=\"".htmlspecialchars($strvideoname)."\"><span class=\"playicon\"></span></span>";
 				$strelem.="<span class=\"videocaption\">".htmlspecialchars($strvideoname);
 				if ($strvideotype!="") {
-					$strelem.="<br /><span class=\"vtype\">".htmlspecialchars($strvideotype)."</span>";
+					//The TMDb video type, named in the language of the page when it has a label
+					$strvideotypekey='lib_video_type_'.str_replace(' ','_',strtolower($strvideotype));
+					$strvideotypelabel=get_movie_string($strvideotypekey);
+					if ($strvideotypelabel===$strvideotypekey || $strvideotypelabel==="") {
+						$strvideotypelabel=$strvideotype;
+					}
+					$strelem.="<br /><span class=\"vtype\">".htmlspecialchars($strvideotypelabel)."</span>";
 				}
 				$strelem.="</span>";
 				$strelem.="</a>";
