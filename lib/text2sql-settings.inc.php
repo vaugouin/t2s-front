@@ -82,7 +82,7 @@ $strdefaulteemodel=($strapicolor=="Blue"?$strtext2sqlapiblueeellm:$strtext2sqlap
 $strdefaultt2smodel=($strapicolor=="Blue"?$strtext2sqlapibluet2sllm:$strtext2sqlapigreent2sllm);
 $strdefaultcomplexmodel=($strapicolor=="Blue"?$strtext2sqlapibluecomplexllm:$strtext2sqlapigreencomplexllm);
 $strdefaultresultentitymodel=($strapicolor=="Blue"?$strtext2sqlapiblueresultentityllm:$strtext2sqlapigreenresultentityllm);
-$strdefaulttag=" <em style=\"opacity:0.7;\">(default)</em>";
+$strdefaulttag=" <em style=\"opacity:0.7;\">(".get_movie_string('lib_settings_default').")</em>";
 if ($streemodel=="") {
 	$streemodel=($strapicolor=="Blue"?$strtext2sqlapiblueeellm:$strtext2sqlapigreeneellm);
 }
@@ -247,7 +247,7 @@ if ($intdbavailable) {
 			echo ($strservedinstance!="" ? " · " : "")."version ".htmlspecialchars($strservedversion,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 		}
 		if ($strservedinstance=="" && $strservedversion=="") {
-			echo "<em style=\"opacity:0.7;\">not answering</em>";
+			echo "<em style=\"opacity:0.7;\">".get_movie_string('lib_settings_not_answering')."</em>";
 		}
 		echo "</div>";
 	}
@@ -261,7 +261,7 @@ if ($intdbavailable) {
 		echo "</label>";
 	}
 
-	echo "<div style=\"margin-top:10px;\"><strong>Entity extraction model</strong></div>";
+	echo "<div style=\"margin-top:10px;\"><strong>".get_movie_string('lib_settings_eemodel')."</strong></div>";
 	foreach ($arrallowedmodels as $strmodel) {
 		$intchecked=($streemodel===$strmodel);
 		$intdefault=($strdefaulteemodel===$strmodel);
@@ -271,7 +271,7 @@ if ($intdbavailable) {
 		echo "</label>";
 	}
 
-	echo "<div style=\"margin-top:10px;\"><strong>Text-to-SQL model</strong></div>";
+	echo "<div style=\"margin-top:10px;\"><strong>".get_movie_string('lib_settings_t2smodel')."</strong></div>";
 	foreach ($arrallowedmodels as $strmodel) {
 		$intchecked=($strt2smodel===$strmodel);
 		$intdefault=($strdefaultt2smodel===$strmodel);
@@ -281,7 +281,7 @@ if ($intdbavailable) {
 		echo "</label>";
 	}
 
-	echo "<div style=\"margin-top:10px;\"><strong>Complex questions model</strong></div>";
+	echo "<div style=\"margin-top:10px;\"><strong>".get_movie_string('lib_settings_complexmodel')."</strong></div>";
 	foreach ($arrallowedcomplexmodels as $strmodel) {
 		$intchecked=($strcomplexmodel===$strmodel);
 		$intdefault=($strdefaultcomplexmodel===$strmodel);
@@ -291,7 +291,7 @@ if ($intdbavailable) {
 		echo "</label>";
 	}
 
-	echo "<div style=\"margin-top:10px;\"><strong>Answer-entity classifier model</strong></div>";
+	echo "<div style=\"margin-top:10px;\"><strong>".get_movie_string('lib_settings_resultentitymodel')."</strong></div>";
 	foreach ($arrallowedresultentitymodels as $strmodel) {
 		$intchecked=($strresultentitymodel===$strmodel);
 		$intdefault=($strdefaultresultentitymodel===$strmodel);
@@ -304,18 +304,18 @@ if ($intdbavailable) {
 	//Speed per task: three states, so radio buttons. Ultrafast wins over Fast in the API, and it
 	//exists only for GPT-6.2 Astra and GPT-6.2 Sol among the listed models (Fast on the other models).
 	$arrfastlabels=array(
-		"entity_extraction"=>"Entity extraction",
-		"text2sql"=>"Text-to-SQL",
-		"complex"=>"Complex questions",
-		"result_entity"=>"Answer-entity classifier",
-		"vision"=>"Picture recognition"
+		"entity_extraction"=>get_movie_string('lib_settings_task_entity_extraction'),
+		"text2sql"=>get_movie_string('lib_settings_task_text2sql'),
+		"complex"=>get_movie_string('lib_settings_task_complex'),
+		"result_entity"=>get_movie_string('lib_settings_task_result_entity'),
+		"vision"=>get_movie_string('lib_settings_task_vision')
 	);
 	$arrspeedlabels=array(
-		"normal"=>"Normal",
-		"fast"=>"⚡ Fast (about twice the price)",
-		"ultrafast"=>"🚀 Ultrafast (about six times the price, GPT-6.2 Astra and Sol only)"
+		"normal"=>get_movie_string('lib_settings_speed_normal'),
+		"fast"=>get_movie_string('lib_settings_speed_fast'),
+		"ultrafast"=>get_movie_string('lib_settings_speed_ultrafast')
 	);
-	echo "<div style=\"margin-top:10px;\"><strong>Speed per task (OpenAI service tier)</strong></div>";
+	echo "<div style=\"margin-top:10px;\"><strong>".get_movie_string('lib_settings_speed')."</strong></div>";
 	echo "<input type=\"hidden\" name=\"speedset\" value=\"1\">";
 	foreach ($arrfastlabels as $strtask=>$strlabel) {
 		$strcurrent="normal";
@@ -336,11 +336,11 @@ if ($intdbavailable) {
 	}
 
 	echo "<div style=\"margin-top:10px;\">";
-	echo "<input type=\"submit\" value=\"Apply\">";
+	echo "<input type=\"submit\" value=\"".f_htmlattr(get_movie_string('lib_settings_apply'))."\">";
 	echo "</div>";
 	echo "</form>";
 
-	echo "<p><a href=\"".htmlspecialchars($strreturnurl,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')."\">Back</a></p>";
+	echo "<p><a href=\"".htmlspecialchars($strreturnurl,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')."\">".get_movie_string('lib_settings_back')."</a></p>";
 
 	f_footerdisplay();
 } else {
