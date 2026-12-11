@@ -3751,7 +3751,8 @@ function f_serielistdisplay($lngserieid,$strserietitle,$strserieoriginaltitle,$s
 
 
 //Params: $strpersoncaption an optional HTML line shown under the name at levels 2 and 3 (already escaped by the caller)
-function f_personlistdisplay($lngpersonid,$strpersonname,$strpersonbiography,$strpersonbirthdate,$strpersondeathdate,$strpersonidimdb,$strpersonprofilepath,$intdisplaylevel=2,$strpersoncaption="") {
+function f_personlistdisplay($lngpersonid,$strpersonname,$strpersonbiography,$strpersonbirthdate,$strpersondeathdate,$strpersonidimdb,$strpersonprofilepath,$intdisplaylevel=2,$strpersoncaption="",$blnlinked=true) {
+	//$blnlinked: false for a person outside the catalogue, who has no page: no link is drawn
 	global $strlibserieaisimilarity;
 	global $struilang;
 	global $strlibseriegenres;
@@ -3760,7 +3761,7 @@ function f_personlistdisplay($lngpersonid,$strpersonname,$strpersonbiography,$st
 	if ($intdebug) {
 		echo "<br />f_personlistdisplay($lngpersonid,'$strpersonname','$strpersonbiography',$strpersonbirthdate,$strpersondeathdate,'$strpersonidimdb','$strpersonprofilepath',$intdisplaylevel)";
 	}
-	$strpersonurl=f_listpageurl("persons",$lngpersonid,"person.php?personid=".$lngpersonid);
+	$strpersonurl=($blnlinked ? f_listpageurl("persons",$lngpersonid,"person.php?personid=".$lngpersonid) : "");
 	
 	switch ($intdisplaylevel) {
 	case 1:

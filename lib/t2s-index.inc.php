@@ -1,5 +1,5 @@
 <?php
-//The index and search pages of the genres, companies, networks and keywords. They read
+//The index and search pages of the genres, companies, networks, crew jobs and keywords. They read
 //GET /index/{kind} of the API, one page at a time, and link each record to its page.
 include_once(__DIR__."/api-list-pagination.inc.php");
 
@@ -29,14 +29,16 @@ function f_t2sindexfetch($strkind,$strsearch,$lngpage) {
 
 function f_t2sindexrowhtml($strkind,$rstemp) {
 	//Purpose: One record of an index: its name linked to its page, then what tells it apart
-	//Params:	$strkind: genre, company, network or keyword
+	//Params:	$strkind: genre, company, network, job or keyword
 	//			$rstemp: A row of GET /index/{kind}
 	//Returns: HTML
 	global $struilang;
-	$arrpages=array("genre"=>"genre.php?genreid=","company"=>"company.php?companyid=","network"=>"network.php?networkid=","keyword"=>"keyword.php?keywordid=");
+	$arrpages=array("genre"=>"genre.php?genreid=","company"=>"company.php?companyid=","network"=>"network.php?networkid=","keyword"=>"keyword.php?keywordid=","job"=>"job.php?job=");
 	$lngid=f_stringtolong($rstemp["ID"] ?? 0);
 	$strname=trim((string)($rstemp["NAME"] ?? ""));
-	$strhtml="<h2><a href=\"".f_htmlattr($arrpages[$strkind].$lngid)."\">".f_htmlspecialchars($strname);
+	//A crew job has no number: the job itself is its key
+	$strkey=($strkind=="job" ? rawurlencode($strname) : (string)$lngid);
+	$strhtml="<h2><a href=\"".f_htmlattr($arrpages[$strkind].$strkey)."\">".f_htmlspecialchars($strname);
 	if ($strkind=="keyword") {
 		$strnameen=trim((string)($rstemp["NAME_EN"] ?? ""));
 		if ($struilang!="en" && $strnameen!="" && $strnameen!=$strname) {
@@ -44,7 +46,7 @@ function f_t2sindexrowhtml($strkind,$rstemp) {
 		}
 	}
 	//Hook index.row.badge: marks added by the plugins beside the name
-	if ($strkind!="keyword") {
+	if ($strkind!="keyword" && $strkind!="job") {
 		$strhtml.=f_pluginhtml("index.row.badge",array("type"=>$strkind,"id"=>$lngid));
 	}
 	$strhtml.="</a>";
@@ -56,7 +58,7 @@ function f_t2sindexrowhtml($strkind,$rstemp) {
 		if (!empty($rstemp["APPLIES_TO_SERIE"])) {
 			$arrdetails[]=get_movie_string('lib_tv_shows_section');
 		}
-	} elseif ($strkind=="company" || $strkind=="network") {
+	} elseif ($strkind=="company" || $strkind=="network" || $strkind=="job") {
 		$lngmovies=f_stringtolong($rstemp["MOVIE_COUNT"] ?? 0);
 		$lngseries=f_stringtolong($rstemp["SERIE_COUNT"] ?? 0);
 		if ($lngmovies>0) {
@@ -120,7 +122,7 @@ function f_t2sindexpage($strkind,$strtitlekey,$stritemkey) {
 function f_t2sindexsearchpage($strkind,$strscript,$strtitlekey,$arrexamples) {
 	//Purpose: A whole search page: the form, the matching records one page at a time, then
 	//			examples of searches
-	//Params:	$strkind: company or keyword
+	//Params:	$strkind: company, job or keyword
 	//			$strscript: This page, such as "company-search.php"
 	//			$strtitlekey: String of the title
 	//			$arrexamples: Searches offered as links
