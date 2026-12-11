@@ -1,7 +1,37 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Video Gallery</title>
+<?php
+//The page draws the site header and footer like every other page (theme, menu, language
+//switch); its own styles follow the header, in the body.
+include(__DIR__."/global-light.inc.php");
+include(__DIR__."/language.inc.php");
+
+// Gallery of all YouTube videos linked to a content (movie / serie),
+// sibling of images.php. Reads T_WC_TMDB_MOVIE_VIDEO / T_WC_TMDB_SERIE_VIDEO (ID_* indexed),
+// keeps only YouTube rows, and renders each as a lazy-loaded thumbnail linking to the video
+// (lazy-loading is the lesson of images.php: don't fetch every thumbnail at once).
+$strcontenttype="";
+if (f_requestisfieldset("movieid")) {
+	$lngcontentid=f_stringtolong(f_request2("movieid"));
+	$strcontenttype="movie";
+	$strvideotable="T_WC_TMDB_MOVIE_VIDEO";
+	$strkeyfieldname="ID_MOVIE";
+}
+if (f_requestisfieldset("serieid")) {
+	$lngcontentid=f_stringtolong(f_request2("serieid"));
+	$strcontenttype="serie";
+	$strvideotable="T_WC_TMDB_SERIE_VIDEO";
+	$strkeyfieldname="ID_SERIE";
+}
+if ($strcontenttype!="") {
+	$strcontenturl=$strcontenttype.".php?".$strcontenttype."id=".$lngcontentid;
+}
+if (f_requestisfieldset("lang")) {
+	$strlang=strtolower(substr(trim(f_request2("lang")),0,2));
+} else {
+	$strlang="";
+}
+//The styles of the gallery go in <head>, through the header
+ob_start();
+?>
 <style>
 #videogallery {
     display: flex;
@@ -65,37 +95,9 @@
     font-size: 12px;
 }
 </style>
-</head>
-<body>
-    <?php
-include(__DIR__."/global-light.inc.php");
-include(__DIR__."/language.inc.php");
-
-// Gallery of all YouTube videos linked to a content (movie / serie),
-// sibling of images.php. Reads T_WC_TMDB_MOVIE_VIDEO / T_WC_TMDB_SERIE_VIDEO (ID_* indexed),
-// keeps only YouTube rows, and renders each as a lazy-loaded thumbnail linking to the video
-// (lazy-loading is the lesson of images.php: don't fetch every thumbnail at once).
-$strcontenttype="";
-if (f_requestisfieldset("movieid")) {
-	$lngcontentid=f_stringtolong(f_request2("movieid"));
-	$strcontenttype="movie";
-	$strvideotable="T_WC_TMDB_MOVIE_VIDEO";
-	$strkeyfieldname="ID_MOVIE";
-}
-if (f_requestisfieldset("serieid")) {
-	$lngcontentid=f_stringtolong(f_request2("serieid"));
-	$strcontenttype="serie";
-	$strvideotable="T_WC_TMDB_SERIE_VIDEO";
-	$strkeyfieldname="ID_SERIE";
-}
-if ($strcontenttype!="") {
-	$strcontenturl=$strcontenttype.".php?".$strcontenttype."id=".$lngcontentid;
-}
-if (f_requestisfieldset("lang")) {
-	$strlang=strtolower(substr(trim(f_request2("lang")),0,2));
-} else {
-	$strlang="";
-}
+<?php
+$strgalleryhead=ob_get_clean();
+f_headerdisplay(get_movie_string('lib_videos_gallery'),"",array(),$strgalleryhead);
 ?>
 <h1><?php echo get_movie_string('lib_videos_gallery'); ?></h1>
 <?php if ($strcontenttype!="") { ?>
@@ -148,5 +150,6 @@ if (f_requestisfieldset("lang")) {
 ?>
 </div>
 
-</body>
-</html>
+<?php
+f_footerdisplay();
+?>

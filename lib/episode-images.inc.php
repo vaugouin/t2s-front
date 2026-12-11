@@ -1,33 +1,8 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Episode Gallery</title>
-    <?php
-	//PhotoSwipe 5 (MIT), see lib/image-gallery.inc.php
-	include_once(__DIR__."/image-gallery.inc.php");
-	echo f_gallerycsshtml();
-	?>
-<style>
-#imagegallery {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-#imagegallery a img {
-    max-width: 300px;
-    width: 100%;
-    height: auto;
-    border-radius: 8px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-    transition: transform 0.3s;
-}
-#imagegallery a img:hover {
-    transform: scale(1.05);
-}
-</style>
-</head>
-<body>
-    <?php
+<?php
+//The page draws the site header and footer like every other page (theme, menu, language
+//switch); its own styles follow the header, in the body.
+//PhotoSwipe 5 (MIT), see lib/image-gallery.inc.php
+include_once(__DIR__."/image-gallery.inc.php");
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 
@@ -74,6 +49,30 @@ if (f_requestisfieldset("lang")) {
 } else {
 	$strlang="";
 }
+//The styles of the gallery go in <head>, through the header
+ob_start();
+?>
+<style>
+#imagegallery {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+#imagegallery a img {
+    max-width: 300px;
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    transition: transform 0.3s;
+}
+#imagegallery a img:hover {
+    transform: scale(1.05);
+}
+</style>
+<?php
+$strgalleryhead=f_gallerycsshtml().ob_get_clean();
+f_headerdisplay(get_movie_string('lib_images_gallery'),"",array(),$strgalleryhead);
 ?>
 <h1><?php echo get_movie_string('lib_images_gallery'); ?></h1>
 <h2><?php echo "<a href=\"".$strcontenturl."\">".get_movie_string('lib_back_to')." ".$strcontenttype."</a>"; ?></h2>
@@ -123,5 +122,6 @@ if (f_requestisfieldset("lang")) {
 echo f_galleryscripthtml("imagegallery");
 ?>
 
-</body>
-</html>
+<?php
+f_footerdisplay();
+?>

@@ -4438,7 +4438,8 @@ function f_socialmetadisplay($strtitle="",$arrsocial=array()) {
 	}
 }
 
-function f_headerdisplay($strtitle="",$strh1extra="",$arrsocial=array()) {
+//$strheadhtml: stylesheets and styles of the page itself, printed in <head> (the gallery pages)
+function f_headerdisplay($strtitle="",$strh1extra="",$arrsocial=array(),$strheadhtml="") {
 	global $intbyok;
 	global $struilang;
 	global $struilangalt;
@@ -4461,6 +4462,7 @@ function f_headerdisplay($strtitle="",$strh1extra="",$arrsocial=array()) {
 	echo "<link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"/apple-touch-icon.png?v=20260422-1200\">";
 	//Hook head: stylesheets and scripts of the plugins
 	echo f_pluginhtml("head");
+	echo $strheadhtml;
 	echo "</head>";
 	echo "<body onLoad='if(!window.location.hash && document.frmmain && document.frmmain.search){document.frmmain.search.focus();}'>";
 	echo "<div class=\"container\">";

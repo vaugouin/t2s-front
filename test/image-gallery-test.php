@@ -81,7 +81,9 @@ foreach (array("images","season-images","episode-images") as $strpage) {
 	f_check($strpage.": selects WIDTH and HEIGHT",strpos($strsource,"SELECT TYPE_IMAGE, IMAGE_PATH, WIDTH, HEIGHT ")!==false,true);
 	f_check($strpage.": gallery element",strpos($strsource,"<div id=\"imagegallery\">")!==false,true);
 	f_check($strpage.": script on the same element",strpos($strsource,"echo f_galleryscripthtml(\"imagegallery\");")!==false,true);
-	f_check($strpage.": stylesheet in the head",strpos($strsource,"echo f_gallerycsshtml();")!==false && strpos($strsource,"echo f_gallerycsshtml();")<strpos($strsource,"</head>"),true);
+	//The page draws the site header, which prints the gallery stylesheet in <head>
+	f_check($strpage.": stylesheet in the head",strpos($strsource,'$strgalleryhead=f_gallerycsshtml().')!==false && strpos($strsource,'f_headerdisplay(get_movie_string(\'lib_images_gallery\'),"",array(),$strgalleryhead);')!==false,true);
+	f_check($strpage.": site footer",strpos($strsource,"f_footerdisplay();")!==false,true);
 }
 
 echo "\n".$lngchecks." checks, ".$lngfailures." failure(s)\n";

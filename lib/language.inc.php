@@ -1052,7 +1052,7 @@ $movie_strings = [
         'lib_person_cast' => 'Distribution',
         'lib_person_crew' => 'Équipe',
         
-        'lib_serie_search' => 'Recherche de Series par API TMDb',
+        'lib_serie_search' => 'Recherche de Séries par API TMDb',
         'lib_serie_original_title' => 'Titre Original',
         'lib_serie_first_air_date' => 'Date de début de diffusion',
         'lib_serie_last_air_date' => 'Date de fin de diffusion',
