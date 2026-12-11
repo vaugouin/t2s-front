@@ -5,6 +5,7 @@ ini_set('max_execution_time',-1);
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 include_once(__DIR__."/watch-country.inc.php");
+include_once(__DIR__."/api-work-blocks.inc.php");
 
 $intapicolorset=f_requestisfieldset("apicolor");
 $inteemodelset=f_requestisfieldset("eemodel");
@@ -13,12 +14,11 @@ $intcomplexmodelset=f_requestisfieldset("complexmodel");
 $intresultentitymodelset=f_requestisfieldset("resultentitymodel");
 
 $lngcookieexpires=time()+(365*24*60*60);
-$strwatchcountry="";
-$arrwatchcountryoptions=array();
-if ($intdbavailable) {
-	$strwatchcountry=f_watchcountryresolve();
-	$arrwatchcountryoptions=f_watchcountryoptions($struilang);
-}
+//The countries come from the API, like on the movie, series and provider pages, and the
+//cookie is resolved the same way: the selector no longer depends on a database connection,
+//which a front served by the API alone does not have (the list was empty there).
+$arrwatchcountryoptions=f_apiwatchcountryoptions($struilang);
+$strwatchcountry=f_apiwatchcountryresolve($arrwatchcountryoptions);
 
 $strapicolor=trim(f_request2("apicolor"));
 $streemodel=trim(f_request2("eemodel"));

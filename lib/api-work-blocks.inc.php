@@ -11,10 +11,12 @@
  * test/api-work-blocks-test.php runs them alone.
  */
 
+include_once(__DIR__."/watch-country-fallback.inc.php");
+
 if (!function_exists('f_apiwatchcountryoptions')) {
 	//Purpose: the countries of the watch-provider selector, in the language of the page
 	//Params: $struilang the language of the page
-	//Returns: an array country code => name, sorted by name; empty when the API did not answer
+	//Returns: an array country code => name, sorted by name; the bundled list when the API gave none
 	function f_apiwatchcountryoptions($struilang) {
 		static $arrcache=array();
 		if (isset($arrcache[$struilang])) {
@@ -28,6 +30,11 @@ if (!function_exists('f_apiwatchcountryoptions')) {
 				$strname=trim((string)($arrcountry['COUNTRY_NAME'] ?? ''));
 				$arrcountries[$strcode]=($strname!="" ? $strname : $strcode);
 			}
+		}
+		if (count($arrcountries)==0) {
+			//An API older than /countries, or one whose country table is not built yet,
+			//answers no country: the bundled list keeps the selector usable.
+			$arrcountries=f_watchcountryfallback($struilang);
 		}
 		$arrcache[$struilang]=$arrcountries;
 		return $arrcountries;
