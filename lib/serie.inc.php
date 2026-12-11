@@ -206,7 +206,7 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 					$arrseriegenres[]=trim((string)$arrgenre['GENRE_NAME']);
 				}
 			}
-			echo "<p><strong>".get_movie_string('lib_serie_genres').":</strong> ".implode(", ",$arrseriegenres)."</p>";
+			echo f_workpropertylabelline(get_movie_string('lib_serie_genres'),implode(", ",$arrseriegenres));
 
 			echo "<p><strong>".get_movie_string('lib_serie_is_adult').":</strong> ".get_movie_string($intserieadult ? 'lib_yes' : 'lib_no');
 			echo "</p>";
@@ -225,17 +225,17 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 				$strlanguagename=trim((string)($arrlanguage['LANGUAGE_NAME'] ?? ''));
 				$arrserielanguages[]=($strlanguagename!="" ? $strlanguagename : (string)($arrlanguage['LANG'] ?? ''));
 			}
-			echo "<p><strong>".get_movie_string('lib_serie_spoken_languages').":</strong> ".implode(", ",$arrserielanguages)."</p>";
+			echo f_workpropertylabelline(get_movie_string('lib_serie_spoken_languages'),implode(", ",$arrserielanguages));
 
 			$strseriekeywords=f_apinamedlinks($rstempserie['keywords'] ?? array(),"KEYWORD_NAME","ID_KEYWORD","keyword.php?keywordid=");
-			echo "<p><strong>".get_movie_string('lib_serie_keywords').":</strong> ".$strseriekeywords."</p>";
+			echo f_workpropertylabelline(get_movie_string('lib_serie_keywords'),$strseriekeywords);
 
 			//Collections, lists, movements, topics, awards, nominations, places and source works,
 			//one line each; $arrt2slocations says which place lines were drawn
 			echo f_apiworktaglines($rstempserie,"serie",$arrt2slocations);
 
 			$strseriecompanies=f_apinamedlinks($rstempserie['companies'] ?? array(),"COMPANY_NAME","ID_COMPANY","company.php?companyid=");
-			echo "<p><strong>".get_movie_string('lib_serie_companies').":</strong> ".$strseriecompanies."</p>";
+			echo f_workpropertylabelline(get_movie_string('lib_serie_companies'),$strseriecompanies);
 
 			// Display countries
 			$arrseriecountries=array();
@@ -244,7 +244,7 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 				$strseriecountry=trim((string)($arrcountry['COUNTRY_NAME'] ?? ''));
 				$arrseriecountries[]="<a href=\"country.php?country=".$strseriecountrycode."\">".($strseriecountry!="" ? $strseriecountry : $strseriecountrycode)."</a>";
 			}
-			echo "<p><strong>".get_movie_string('lib_serie_countries').":</strong> ".implode(", ",$arrseriecountries)."</p>";
+			echo f_workpropertylabelline(get_movie_string('lib_serie_countries'),implode(", ",$arrseriecountries));
 
 			echo "<p>";
 			echo "<strong>".get_movie_string('lib_person_record_updated').":</strong> ".$strserietimcreditscompleted;
@@ -259,7 +259,9 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 				get_movie_string('lib_watch_country_choose'),
 				get_movie_string('lib_watch_country_apply')
 			);
-			if (f_workpropertysnapshotstate($strseriewatchproviderscompleted, 0)==="unknown") {
+			if (!f_workpropertyhaspagedetails($rstempserie)) {
+				echo "<p>".get_movie_string('lib_page_details_unavailable')."</p>";
+			} elseif (f_workpropertysnapshotstate($strseriewatchproviderscompleted, 0)==="unknown") {
 				echo "<p>".get_movie_string('lib_watch_providers_unknown')."</p>";
 			} elseif ($strwatchcountry=="") {
 				echo "<p>".get_movie_string('lib_watch_providers_select_country')."</p>";

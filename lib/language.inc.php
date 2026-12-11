@@ -82,6 +82,8 @@ $movie_strings = [
         'lib_movie_is_adult' => 'Adult',
         'lib_movie_original_language' => 'Original Language',
         'lib_movie_format' => 'Format',
+        'lib_movie_format_wikipedia' => 'Format (French Wikipedia)',
+        'lib_page_details_unavailable' => 'This information is not available on this server yet.',
         'lib_movie_minutes' => 'minutes',
         
         
@@ -818,6 +820,8 @@ $movie_strings = [
         'lib_movie_is_adult' => 'Adulte',
         'lib_movie_original_language' => 'Langue Originale',
         'lib_movie_format' => 'Format',
+        'lib_movie_format_wikipedia' => 'Format (Wikipédia)',
+        'lib_page_details_unavailable' => 'Cette information n’est pas encore disponible sur ce serveur.',
         'lib_movie_minutes' => 'minutes',
         
         

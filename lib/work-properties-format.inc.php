@@ -11,6 +11,46 @@ function f_workpropertyescape($strvalue) {
 	return htmlspecialchars((string)$strvalue, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+if (!function_exists('f_workpropertypipelist')) {
+	//Purpose: a list column stored with pipes ("|dolby|dts|") as readable text ("dolby, dts")
+	//Params: $strvalue the stored value
+	//Returns: the values joined by a comma and a space, "" when there is none
+	function f_workpropertypipelist($strvalue) {
+		$arrvalues=array();
+		foreach (explode("|",(string)$strvalue) as $strpart) {
+			$strpart=trim($strpart);
+			if ($strpart!=="" && !in_array($strpart,$arrvalues,true)) {
+				$arrvalues[]=$strpart;
+			}
+		}
+		return implode(", ",$arrvalues);
+	}
+}
+
+if (!function_exists('f_workpropertylabelline')) {
+	//Purpose: one "<p><strong>Label:</strong> value</p>" line, nothing when the value is empty,
+	//	so a record never shows a label followed by nothing
+	//Params: $strlabel the label (already HTML); $strvaluehtml the value (already HTML)
+	//Returns: the HTML of the line, "" when the value is empty
+	function f_workpropertylabelline($strlabel,$strvaluehtml) {
+		if (trim(strip_tags((string)$strvaluehtml))==="") {
+			return "";
+		}
+		return "<p><strong>".$strlabel.":</strong> ".$strvaluehtml."</p>";
+	}
+}
+
+if (!function_exists('f_workpropertyhaspagedetails')) {
+	//Purpose: whether the API sent the page details of a record (page_details=1): an API
+	//	that predates them answers the record alone, and the blocks drawn from them must then
+	//	say the information is unavailable rather than that there is none
+	//Params: $arrrecord the record read from the API
+	//Returns: true when the page details are present
+	function f_workpropertyhaspagedetails($arrrecord) {
+		return is_array($arrrecord) && array_key_exists("watch_country",$arrrecord);
+	}
+}
+
 function f_workpropertycountrycode($strvalue) {
 	$strcountrycode=strtoupper(trim((string)$strvalue));
 	if (!preg_match('/^[A-Z]{2}$/', $strcountrycode)) {

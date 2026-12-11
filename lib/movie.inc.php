@@ -77,11 +77,12 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 			$intmovieiscolor=(int)($rstempmovie['IS_COLOR'] ?? 0);
 			$intmovieisblackandwhite=(int)($rstempmovie['IS_BLACK_AND_WHITE'] ?? 0);
 			$intmovieissilent=isset($rstempmovie['IS_SILENT']) ? (int)$rstempmovie['IS_SILENT'] : -1;
-			$strmoviecolortechnology=trim((string)($rstempmovie['COLOR_TECHNOLOGY'] ?? ''));
-			$strmoviefilmtechnology=trim((string)($rstempmovie['FILM_TECHNOLOGY'] ?? ''));
-			$strmoviefilmformat=trim((string)($rstempmovie['FILM_FORMAT'] ?? ''));
-			$strmoviesoundsystem=trim((string)($rstempmovie['SOUND_SYSTEM'] ?? ''));
-			$strmoviesoundtechnology=trim((string)($rstempmovie['SOUND_TECHNOLOGY'] ?? ''));
+			//These columns hold lists stored between pipes ("|dolby|"): shown as "dolby"
+			$strmoviecolortechnology=f_workpropertypipelist($rstempmovie['COLOR_TECHNOLOGY'] ?? '');
+			$strmoviefilmtechnology=f_workpropertypipelist($rstempmovie['FILM_TECHNOLOGY'] ?? '');
+			$strmoviefilmformat=f_workpropertypipelist($rstempmovie['FILM_FORMAT'] ?? '');
+			$strmoviesoundsystem=f_workpropertypipelist($rstempmovie['SOUND_SYSTEM'] ?? '');
+			$strmoviesoundtechnology=f_workpropertypipelist($rstempmovie['SOUND_TECHNOLOGY'] ?? '');
 			$lngmovieidcriterion=(int)($rstempmovie['ID_CRITERION'] ?? 0);
 			$lngmovieidcriterionspine=(int)($rstempmovie['ID_CRITERION_SPINE'] ?? 0);
 			$strmoviealiases=trim((string)($rstempmovie['ALIASES'] ?? ''));
@@ -214,8 +215,15 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 				echo "<p><strong>".get_movie_string('lib_movie_technical').":</strong> ".$strt2stechnicals."</p>";
 			}
 
-			echo "<p><strong>".get_movie_string('lib_movie_format').":</strong> ".$strmovieformatline."</p>";
-			echo "<p>".$strdatmovieformatline."</p>";
+			//The format line is copied from the infobox of the French Wikipedia article, in
+			//French: its label says so, and the date it was read rides beside it
+			if (trim($strmovieformatline)!="") {
+				echo "<p><strong>".get_movie_string('lib_movie_format_wikipedia').":</strong> ".$strmovieformatline;
+				if (trim($strdatmovieformatline)!="") {
+					echo " <small>(".$strdatmovieformatline.")</small>";
+				}
+				echo "</p>";
+			}
 
 			echo "<p><strong>".get_movie_string('lib_movie_popularity').":</strong> ".$dblmoviepopularity."</p>";
 			if ($strmovieidimdb!="") {
@@ -240,7 +248,7 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 					$arrmoviegenres[]=trim((string)$arrgenre['GENRE_NAME']);
 				}
 			}
-			echo "<p><strong>".get_movie_string('lib_movie_genres').":</strong> ".implode(", ",$arrmoviegenres)."</p>";
+			echo f_workpropertylabelline(get_movie_string('lib_movie_genres'),implode(", ",$arrmoviegenres));
 
 			echo "<p><strong>".get_movie_string('lib_movie_is_adult').":</strong> ".get_movie_string($intmovieadult ? 'lib_yes' : 'lib_no');
 			echo "</p>";
@@ -259,10 +267,10 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 				$strlanguagename=trim((string)($arrlanguage['LANGUAGE_NAME'] ?? ''));
 				$arrmovielanguages[]=($strlanguagename!="" ? $strlanguagename : (string)($arrlanguage['LANG'] ?? ''));
 			}
-			echo "<p><strong>".get_movie_string('lib_movie_spoken_languages').":</strong> ".implode(", ",$arrmovielanguages)."</p>";
+			echo f_workpropertylabelline(get_movie_string('lib_movie_spoken_languages'),implode(", ",$arrmovielanguages));
 
 			$strmoviekeywords=f_apinamedlinks($rstempmovie['keywords'] ?? array(),"KEYWORD_NAME","ID_KEYWORD","keyword.php?keywordid=");
-			echo "<p><strong>".get_movie_string('lib_movie_keywords').":</strong> ".$strmoviekeywords."</p>";
+			echo f_workpropertylabelline(get_movie_string('lib_movie_keywords'),$strmoviekeywords);
 
 			//Collections, lists, movements, topics, awards, nominations, reception, places and
 			//source works, one line each; $arrt2slocations says which place lines were drawn
@@ -273,7 +281,7 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 			echo f_pluginhtml("entity.info",array("type"=>"movie","id"=>$lngmovieid,"title"=>$strmovietitle,"titleyear"=>$strmovietitleyear));
 
 			$strmoviecompanies=f_apinamedlinks($rstempmovie['companies'] ?? array(),"COMPANY_NAME","ID_COMPANY","company.php?companyid=");
-			echo "<p><strong>".get_movie_string('lib_movie_companies').":</strong> ".$strmoviecompanies."</p>";
+			echo f_workpropertylabelline(get_movie_string('lib_movie_companies'),$strmoviecompanies);
 
 			// Display countries
 			$arrmoviecountries=array();
@@ -282,7 +290,7 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 				$strmoviecountry=trim((string)($arrcountry['COUNTRY_NAME'] ?? ''));
 				$arrmoviecountries[]="<a href=\"country.php?country=".$strmoviecountrycode."\">".($strmoviecountry!="" ? $strmoviecountry : $strmoviecountrycode)."</a>";
 			}
-			echo "<p><strong>".get_movie_string('lib_movie_countries').":</strong> ".implode(", ",$arrmoviecountries)."</p>";
+			echo f_workpropertylabelline(get_movie_string('lib_movie_countries'),implode(", ",$arrmoviecountries));
 
 			echo "<p>";
 			echo "<strong>".get_movie_string('lib_person_record_updated').":</strong> ".$strmovietimcreditscompleted;
@@ -298,7 +306,9 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 				get_movie_string('lib_watch_country_choose'),
 				get_movie_string('lib_watch_country_apply')
 			);
-			if (f_workpropertysnapshotstate($strmoviewatchproviderscompleted, 0)==="unknown") {
+			if (!f_workpropertyhaspagedetails($rstempmovie)) {
+				echo "<p>".get_movie_string('lib_page_details_unavailable')."</p>";
+			} elseif (f_workpropertysnapshotstate($strmoviewatchproviderscompleted, 0)==="unknown") {
 				echo "<p>".get_movie_string('lib_watch_providers_unknown')."</p>";
 			} elseif ($strwatchcountry=="") {
 				echo "<p>".get_movie_string('lib_watch_providers_select_country')."</p>";
@@ -339,7 +349,9 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 			}
 
 			echo f_moviesectionopen("release","📅",get_movie_string('lib_release_dates_section'));
-			if (f_workpropertysnapshotstate($strmoviereleasedatescompleted, 0)==="unknown") {
+			if (!f_workpropertyhaspagedetails($rstempmovie)) {
+				echo "<p>".get_movie_string('lib_page_details_unavailable')."</p>";
+			} elseif (f_workpropertysnapshotstate($strmoviereleasedatescompleted, 0)==="unknown") {
 				echo "<p>".get_movie_string('lib_release_dates_unknown')."</p>";
 			} else {
 				$arrmoviereleasedates=(is_array($rstempmovie['release_dates'] ?? null) ? $rstempmovie['release_dates'] : array());

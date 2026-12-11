@@ -182,6 +182,19 @@ f_wpcheck("missing country falls back to its code", "DE",
 f_wpcheck("non-country value is returned untouched", "en-US",
 	f_countrycodetranslatefrommap("en-US", $arrcountrymap, "en"));
 
+// A list column stored between pipes reads as a plain list, never "|dolby|"
+f_wpcheck("pipe list, one value", "dolby", f_workpropertypipelist("|dolby|"));
+f_wpcheck("pipe list, two values and a duplicate", "dolby, dts", f_workpropertypipelist("|dolby|dts|dolby|"));
+f_wpcheck("pipe list, plain value untouched", "35 mm", f_workpropertypipelist("35 mm"));
+f_wpcheck("pipe list, empty", "", f_workpropertypipelist("||"));
+// A label is never printed with nothing after it
+f_wpcheck("label line, empty value", "", f_workpropertylabelline("Keywords", ""));
+f_wpcheck("label line, value", "<p><strong>Keywords:</strong> a, b</p>", f_workpropertylabelline("Keywords", "a, b"));
+f_wpcheck("label line, markup without text", "", f_workpropertylabelline("Keywords", "<a href=\"x\"></a>"));
+// The page details are told apart from a record sent alone
+f_wpcheck("page details present", "1", f_workpropertyhaspagedetails(array("watch_country"=>null)) ? "1" : "0");
+f_wpcheck("page details absent", "0", f_workpropertyhaspagedetails(array("ID_MOVIE"=>550)) ? "1" : "0");
+
 echo "\n".$lngchecks." checks, ".$lngfailures." failure(s).\n";
 exit($lngfailures>0 ? 1 : 0);
 
