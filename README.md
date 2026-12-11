@@ -227,6 +227,7 @@ php test/byok-test.php
 php test/env-test.php
 php test/feedback-test.php                # needs node on the PATH for one check
 php test/image-gallery-test.php
+php test/movie-sections-test.php          # needs node on the PATH for one check
 php test/plugins-test.php
 php test/private-mode-test.php
 php test/samples-format-test.php          # needs the mbstring extension
@@ -248,6 +249,7 @@ php test/work-properties-format-test.php
 | `api-version-test.php` | `lib/api-version.inc.php`: the version read from the API and its file cache |
 | `award-format-test.php` | `lib/award-format.inc.php`: the wins of an award turned into text, with their years and, for a person, the movie or series each was won for |
 | `reception-format-test.php` | `lib/reception-format.inc.php`: the reception labels of a movie turned into one line of links with their detail, the block of quoted sentences that opens on tap, and the audience grade check |
+| `movie-sections-test.php` | `lib/movie-sections.inc.php`: the section bar of a record page, and the script that opens the section a link of the bar, or an address ending in `#<section>`, points to |
 | `watch-country-fallback-test.php` | `lib/watch-country-fallback.inc.php`: the countries of the viewing-country selector bundled with the front, used when the API lists none, so the selector is never empty |
 | `byok-test.php` | `lib/byok.inc.php`: the shape of a key, the cookie and its path, the return URL that never leaves the folder, and the wiring that keeps the site's key out of the demo mode and the API call behind the key form |
 | `feedback-test.php` | `lib/feedback-ui.inc.php`: the validation and the payload of the result feedback, the whitelist of the answer, the labels in English and in French, the markup and the JavaScript of the block |

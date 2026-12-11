@@ -164,6 +164,32 @@ function f_movieanchorbar() {
 		$strhtml.="</a>";
 	}
 	$strhtml.="</nav>";
+	$strhtml.=f_movieanchorbarscript();
 	return $strhtml;
+}
+
+// A link of the bar, or an address ending in #<section>, lands on a closed section: browsers
+// open a closed <details> for a fragment that points inside it, not for one that names the
+// <details> itself. This script opens the section first, then lets the browser scroll to it.
+function f_movieanchorbarscript() {
+	return '<script>(function(){'
+		.'function f_ficheopen(strhash){'
+		.'if(!strhash||strhash.length<2){return;}'
+		.'var objsection=document.getElementById(decodeURIComponent(strhash.slice(1)));'
+		.'if(objsection&&objsection.tagName==="DETAILS"&&!objsection.open){objsection.open=true;}'
+		.'}'
+		.'document.addEventListener("click",function(objevent){'
+		.'var objlink=objevent.target&&objevent.target.closest?objevent.target.closest("a.fiche-anchorlink"):null;'
+		.'if(objlink){f_ficheopen(objlink.getAttribute("href"));}'
+		.'});'
+		.'window.addEventListener("hashchange",function(){f_ficheopen(window.location.hash);});'
+		.'function f_ficheopenload(){'
+		.'if(!window.location.hash){return;}'
+		.'f_ficheopen(window.location.hash);'
+		.'var objsection=document.getElementById(decodeURIComponent(window.location.hash.slice(1)));'
+		.'if(objsection&&objsection.scrollIntoView){objsection.scrollIntoView();}'
+		.'}'
+		.'if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",f_ficheopenload);}else{f_ficheopenload();}'
+		.'})();</script>';
 }
 ?>
