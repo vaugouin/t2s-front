@@ -6,6 +6,7 @@ ini_set('max_execution_time',-1);
 $intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
+include_once(__DIR__."/work-properties-format.inc.php");
 include_once(__DIR__."/movie-sections.inc.php");
 include_once(__DIR__."/api-work-blocks.inc.php");
 
@@ -121,18 +122,20 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 		echo $lngseasonid;
 	}
 	echo "</p>";
-	echo "<p><strong>".get_movie_string('lib_serie_id_imdb').":</strong> ";
+	//No label without a value: a special season or episode often has no IMDb id
 	if ($strseasonidimdb!="") {
+		echo "<p><strong>".get_movie_string('lib_serie_id_imdb').":</strong> ";
 		echo "<a href=\"".$strseasonimdburl."\" target=\"_blank\" rel=\"noreferrer\">".$strseasonidimdb."</a>";
 		echo " <a href=\"".$strseasonimdburl."\" target=\"_blank\" rel=\"noreferrer\"><img src=\"images/IMDb-icon.png\" width=\"31\" height=\"16\" alt=\"IMDb\" title=\"IMDb\"></a>";
+		echo "</p>";
 	}
-	echo "</p>";
-	echo "<p><strong>".get_movie_string('lib_serie_id_wikidata').":</strong> ";
+	//No label without a value: a special season or episode often has no Wikidata id
 	if ($strseasonidwikidata!="") {
+		echo "<p><strong>".get_movie_string('lib_serie_id_wikidata').":</strong> ";
 		echo "<a href=\"".$strseasonwikidataurl."\" target=\"_blank\" rel=\"noreferrer\">".$strseasonidwikidata."</a>";
 		echo " <a href=\"".$strseasonwikidataurl."\" target=\"_blank\" rel=\"noreferrer\"><img src=\"/images/Wikidata-logo.svg.png\" width=\"28\" height=\"16\" alt=\"Wikidata\" title=\"Wikidata\"></a>";
+		echo "</p>";
 	}
-	echo "</p>";
 	if ($lngseasonidtvdb>0) {
 		echo "<p><strong>".get_movie_string('lib_season_id_tvdb').":</strong> ".$lngseasonidtvdb."</p>";
 	}
@@ -146,7 +149,7 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 	if ($strseasonidwikidata!="") {
 		$strpropertyurl=f_privatepageurl("property",array("propertyid"=>"P31"));
 		echo f_moviesectionopen("wikidata","🧬",get_movie_string('lib_serie_section_wikidata'));
-		echo "<p><strong>".f_linkhtml($strpropertyurl,get_movie_string('lib_serie_wikidata_type')).":</strong> ".$strseasonwikidatainstanceof."</p>";
+		echo f_workpropertylabelline(f_linkhtml($strpropertyurl,get_movie_string('lib_serie_wikidata_type')),$strseasonwikidatainstanceof);
 		echo f_apiwikidatablock($arrseasonwikidata,$struilang,", ");
 
 		echo f_moviesectionopen("wikipedia","📖",get_movie_string('lib_serie_section_wikipedia'));

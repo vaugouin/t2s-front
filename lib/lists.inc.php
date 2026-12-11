@@ -18,7 +18,7 @@ if (is_array($arrlists)) {
 	}
 	f_footerdisplay();
 } else {
-	$strmessage=get_movie_string('lib_api_not_available');
+	$strmessage=f_t2slistindexfailuremessage($inthttpcode);
 	f_headerdisplay($strmessage);
 	echo "<h1>".$strmessage."</h1>";
 }

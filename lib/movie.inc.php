@@ -444,7 +444,7 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 			echo f_apiwikidatamediasection($arrmoviewikidata);
 
 			echo f_moviesectionopen("wikidata","🧬",get_movie_string('lib_movie_section_wikidata'));
-			echo "<p><strong>".f_linkhtml($strpropertyurl,get_movie_string('lib_movie_wikidata_type')).":</strong> ".$strmoviewikidatainstanceof."</p>";
+			echo f_workpropertylabelline(f_linkhtml($strpropertyurl,get_movie_string('lib_movie_wikidata_type')),$strmoviewikidatainstanceof);
 			if ($strmoviealiases!="") {
 				echo "<p><strong>".get_movie_string('lib_movie_wikidata_aliases').":</strong> ".$strmoviealiases."</p>";
 			}

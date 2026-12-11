@@ -26,7 +26,7 @@ if ($strsearch!="") {
 			echo f_t2slistindexrowhtml($rstemplist);
 		}
 	} else {
-		echo "<p>".get_movie_string('lib_api_not_available')."</p>";
+		echo "<p>".f_t2slistindexfailuremessage($inthttpcode)."</p>";
 	}
 }
 

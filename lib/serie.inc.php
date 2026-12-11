@@ -332,7 +332,7 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 			echo f_apiwikidatamediasection($arrseriewikidata);
 
 			echo f_moviesectionopen("wikidata","🧬",get_movie_string('lib_serie_section_wikidata'));
-			echo "<p><strong>".f_linkhtml($strpropertyurl,get_movie_string('lib_serie_wikidata_type')).":</strong> ".$strseriewikidatainstanceof."</p>";
+			echo f_workpropertylabelline(f_linkhtml($strpropertyurl,get_movie_string('lib_serie_wikidata_type')),$strseriewikidatainstanceof);
 			if ($strseriealiases!="") {
 				echo "<p><strong>".get_movie_string('lib_serie_wikidata_aliases').":</strong> ".$strseriealiases."</p>";
 			}

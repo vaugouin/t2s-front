@@ -66,10 +66,17 @@ include_once(__DIR__."/api-list-pagination.inc.php");
 			echo get_movie_string('lib_all_images_collection');
 			echo "</a>";
 			echo "</p>";
-			echo "<p><strong>".get_movie_string('lib_person_record_updated').":</strong> ".$strcollectiontimcreditscompleted;
-			//Hook entity.actions: action links of the plugins on the record status line
-			echo f_pluginhtml("entity.actions",array("type"=>"collection","id"=>$lngcollectionid,"slot"=>"record"));
-			echo "</p>";
+			//Hook entity.actions: action links of the plugins on the record status line. The
+			//line is left out when it has neither a date nor an action (a public page)
+			$strcollectionactions=f_pluginhtml("entity.actions",array("type"=>"collection","id"=>$lngcollectionid,"slot"=>"record"));
+			if (trim($strcollectiontimcreditscompleted)!="" || trim($strcollectionactions)!="") {
+				echo "<p>";
+				if (trim($strcollectiontimcreditscompleted)!="") {
+					echo "<strong>".get_movie_string('lib_person_record_updated').":</strong> ".$strcollectiontimcreditscompleted;
+				}
+				echo $strcollectionactions;
+				echo "</p>";
+			}
 			//Hook entity.status: lines of the plugins under the record status
 			echo f_pluginhtml("entity.status",array("type"=>"collection","id"=>$lngcollectionid));
 			echo f_moviesectionopen("overview","📝",get_movie_string('lib_collection_overview'),1);

@@ -6,6 +6,7 @@ ini_set('max_execution_time',-1);
 $intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
+include_once(__DIR__."/work-properties-format.inc.php");
 include_once(__DIR__."/award-format.inc.php");
 include_once(__DIR__."/swipe-viewer.inc.php");
 include_once(__DIR__."/social-ids.inc.php");
@@ -224,7 +225,7 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 			echo f_moviesectionopen("wikidata","🧬",get_movie_string('lib_person_wikidata'));
 			echo f_apiwikidatamediasection($arrpersonwikidata);
 			$strpropertyurl=f_privatepageurl("property",array("propertyid"=>"P31"));
-			echo "<p><strong>".f_linkhtml($strpropertyurl,get_movie_string('lib_person_type')).":</strong> ".$strpersonwikidatainstanceof."</p>";
+			echo f_workpropertylabelline(f_linkhtml($strpropertyurl,get_movie_string('lib_person_type')),$strpersonwikidatainstanceof);
 			if ($strpersonaliases!="") {
 				echo "<p><strong>".get_movie_string('lib_person_aliases').":</strong> ".$strpersonaliases."</p>";
 			}

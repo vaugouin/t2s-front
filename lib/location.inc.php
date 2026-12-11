@@ -146,7 +146,7 @@ if (!function_exists('f_locationtypelabel')) {
 				$arrwikidata=f_apiget("/wikidata/".$strlocationwikidataid,array("ui_language"=>$struilang));
 				echo f_moviesectionopen("wikidata","🧬",get_movie_string('lib_wikidata_section'));
 				$strpropertyurl=f_privatepageurl("property",array("propertyid"=>"P31"));
-				echo "<p><strong>".f_linkhtml($strpropertyurl,get_movie_string('lib_wikidata_type')).":</strong> ".f_apiwikidatatypelabel($arrwikidata)."</p>";
+				echo f_workpropertylabelline(f_linkhtml($strpropertyurl,get_movie_string('lib_wikidata_type')),f_apiwikidatatypelabel($arrwikidata));
 				echo f_apiwikidatablock($arrwikidata,$struilang,", ");
 
 				echo f_moviesectionopen("wikipedia","📖",get_movie_string('lib_wikipedia_section'));

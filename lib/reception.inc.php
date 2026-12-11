@@ -14,6 +14,7 @@ ini_set('max_execution_time', -1);
 $intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
+include_once(__DIR__."/work-properties-format.inc.php");
 include_once(__DIR__."/movie-sections.inc.php");
 include_once(__DIR__."/reception-format.inc.php");
 
@@ -115,7 +116,7 @@ $lngreceptionmaxmovies=1000;
 				// language of the page.
 				$arrwikidata=f_apiget("/wikidata/".$strreceptionwikidataid,array("ui_language"=>$struilang));
 				echo f_moviesectionopen("wikidata","🧬",get_movie_string('lib_wikidata_section'));
-				echo "<p><strong>".f_linkhtml(f_privatepageurl("property",array("propertyid"=>"P31")),get_movie_string('lib_wikidata_type')).":</strong> ".f_apiwikidatatypelabel($arrwikidata)."</p>";
+				echo f_workpropertylabelline(f_linkhtml(f_privatepageurl("property",array("propertyid"=>"P31")),get_movie_string('lib_wikidata_type')),f_apiwikidatatypelabel($arrwikidata));
 				echo f_apiwikidatablock($arrwikidata,$struilang,", ");
 
 				echo f_moviesectionopen("wikipedia","📖",get_movie_string('lib_wikipedia_section'));

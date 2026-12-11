@@ -20,6 +20,18 @@ function f_t2slistindexfetch($strsearch,&$inthttpcode=0) {
 	return $arranswer["lists"];
 }
 
+function f_t2slistindexfailuremessage($inthttpcode) {
+	//Purpose: What to say when the lists could not be read: an API that answered but has no
+	//			list index (one older than GET /lists answers 404) lacks the feature, an API that
+	//			did not answer is unavailable
+	//Params:	$inthttpcode: the HTTP code of the call, 0 when the API did not answer
+	//Returns: The message, in the language of the page
+	if ($inthttpcode>=400 && $inthttpcode<500 && $inthttpcode!=401 && $inthttpcode!=403 && $inthttpcode!=429) {
+		return get_movie_string('lib_page_details_unavailable');
+	}
+	return get_movie_string('lib_api_not_available');
+}
+
 function f_t2slistindexrowhtml($rstemplist) {
 	//Purpose: One list of the index: its name linked to its page, the number of movies and
 	//			series it holds, then its overview
