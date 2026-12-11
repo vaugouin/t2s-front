@@ -99,8 +99,8 @@ $strgalleryhead=f_gallerycsshtml().ob_get_clean();
 f_headerdisplay(get_movie_string('lib_images_gallery'),"",array(),$strgalleryhead);
 ?>
 <h1><?php echo get_movie_string('lib_images_gallery'); ?></h1>
-<h2><?php echo "<a href=\"".$strcontenturl."\">".get_movie_string('lib_back_to')." ".$strcontenttype."</a>"; ?></h2>
-<h2><?php echo ucfirst($strimagetype) ?></h2>
+<h2><?php echo "<a href=\"".$strcontenturl."\">".get_movie_string('lib_gallery_back_'.$strcontenttype)."</a>"; ?></h2>
+<h2><?php echo f_gallerytypelabel($strimagetype) ?></h2>
 
 <div id="imagegallery">
 <?php
@@ -131,7 +131,7 @@ f_headerdisplay(get_movie_string('lib_images_gallery'),"",array(),$strgalleryhea
 		    $images[] = [
 		        'large' => "https://image.tmdb.org/t/p/w780".$strmovieimagepath,
 		        'thumb' => "https://media.themoviedb.org/t/p/w130_and_h195_bestv2".$strmovieimagepath,
-		        'title' => ucfirst($rstempmovie['TYPE_IMAGE']), // e.g., 'Poster' or 'Backdrop'
+		        'title' => f_gallerytypelabel($rstempmovie['TYPE_IMAGE']),
 		        'type' => $rstempmovie['TYPE_IMAGE'],
 		        'width' => f_stringtolong($rstempmovie['WIDTH']),
 		        'height' => f_stringtolong($rstempmovie['HEIGHT'])

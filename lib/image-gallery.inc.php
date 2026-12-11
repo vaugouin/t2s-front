@@ -126,4 +126,18 @@ if (!function_exists('f_galleryscripthtml')) {
 		return $strscript;
 	}
 }
+
+if (!function_exists('f_gallerytypelabel')) {
+	//Purpose: the name of an image type (all, poster, backdrop, logo, profile, still) in the
+	//	language of the page, for the heading of a gallery and the caption of each picture
+	//Params: $strtype the type as stored (TYPE_IMAGE) or asked (imagetype)
+	//Returns: the label; the type with a capital when it has no label
+	function f_gallerytypelabel($strtype) {
+		$strtype=strtolower(trim((string)$strtype));
+		if (function_exists('get_movie_string') && in_array($strtype,array("all","poster","backdrop","logo","profile","still"),true)) {
+			return get_movie_string('lib_gallery_type_'.$strtype);
+		}
+		return ucfirst($strtype);
+	}
+}
 ?>

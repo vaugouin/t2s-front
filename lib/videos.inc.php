@@ -101,7 +101,7 @@ f_headerdisplay(get_movie_string('lib_videos_gallery'),"",array(),$strgalleryhea
 ?>
 <h1><?php echo get_movie_string('lib_videos_gallery'); ?></h1>
 <?php if ($strcontenttype!="") { ?>
-<h2><?php echo "<a href=\"".$strcontenturl."\">".get_movie_string('lib_back_to')." ".$strcontenttype."</a>"; ?></h2>
+<h2><?php echo "<a href=\"".$strcontenturl."\">".get_movie_string('lib_gallery_back_'.$strcontenttype)."</a>"; ?></h2>
 <?php } ?>
 
 <div id="videogallery">

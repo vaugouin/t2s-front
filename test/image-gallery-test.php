@@ -74,6 +74,9 @@ $strscripthostile=f_galleryscripthtml("x\"</script><script>alert(1)//");
 f_check("an id cannot close the script block",substr_count($strscripthostile,"</script>"),1);
 f_check("an id cannot open a second block",substr_count($strscripthostile,"<script"),1);
 
+echo "\nImage type labels\n";
+f_check("unknown type keeps its name",f_gallerytypelabel("banner"),"Banner");
+
 echo "\nThe three gallery pages\n";
 foreach (array("images","season-images","episode-images") as $strpage) {
 	$strsource=file_get_contents(__DIR__."/../lib/".$strpage.".inc.php");
