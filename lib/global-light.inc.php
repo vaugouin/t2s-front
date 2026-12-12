@@ -70,7 +70,7 @@ $strtext2sqlapigreeneellm="gpt-6-sol";
 //Sol (4.14 s against 2.88 s median), too much for the voice path.
 $strtext2sqlapibluet2sllm="gpt-6-sol";
 $strtext2sqlapigreent2sllm="gpt-6-sol";
-//2026-10-17: the complex question moves to gpt-6.1-sol, like the API default. On the
+//2026-10-17: entity identification moves to gpt-6.1-sol, like the API default. On the
 //escalated subset it beat gpt-4o (28 against 24 EN, 38 against 31 FR) and gpt-6-sol, about 2 s
 //slower on that step. A visitor who saved a model in the settings keeps it (complexmodel cookie).
 //2026-11-25: gpt-6.2-sol, like the API default. On the escalated subset (API 1.1.20) it fixed 7
@@ -80,7 +80,7 @@ $strtext2sqlapibluecomplexllm="gpt-6.2-sol";
 $strtext2sqlapigreencomplexllm="gpt-6.2-sol";
 //The API exposes five LLM tasks, not three. The answer-entity
 //classifier fires on 99.9% of requests and had no selector at all until then; the
-//single-value answerer used to borrow the complex-question one.
+//single-value answerer used to borrow the entity identification one.
 //2026-09-29: the classifier moves to gpt-6-luna, like the API default. Benched
 //against gpt-4o on EN and FR, no more decidable errors beyond its noise floor, ~$0.06 per
 //1,000 calls against $1.46, and its latency no longer reaches the response.
@@ -110,7 +110,7 @@ $arrallowedmodels=array("gpt-6-sol","gpt-6.2-sol","gpt-6.1-terra","gpt-6.2-astra
 //2026-10-28: the answer-entity classifier can also pick OpenAI's Decisions
 //API (gpt-6-luna in closed-choice mode, POST /v1/decisions). An API that predates this name
 //returns nothing from the classifier and keeps the text-to-SQL step's own result_entity.
-//2026-10-28: the classifier and the complex question offer OpenAI models only; the
+//2026-10-28: the classifier and entity identification offer OpenAI models only; the
 //Claude, Gemini, Gemma, o1 and o3 entries leave these two lists. A saved cookie naming one of
 //them no longer validates and falls back to the default.
 $arrallowedresultentitymodels=array("gpt-6-sol","gpt-6.2-sol","gpt-6.1-terra","gpt-6.2-astra","gpt-6-luna","gpt-6-luna-decisions");
