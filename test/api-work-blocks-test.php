@@ -172,6 +172,24 @@ f_check("older API: cast then crew, type filled when missing",f_apirecordcredits
 f_check("no credits at all",f_apirecordcredits(array("ID_MOVIE"=>1)),array());
 f_check("not a record",f_apirecordcredits(null),array());
 
+echo "\nSongs\n";
+function f_apicollectiontotal($arrrecord,$strcollection) { return (int)($arrrecord['pagination'][$strcollection]['total'] ?? 0); }
+$arrsongrecord=array("songs"=>array(
+	array("ID_SONG"=>9133,"SONG_ID_WIKIDATA"=>"Q187745","SONG_TITLE"=>"Bohemian Rhapsody","PERFORMER"=>"Queen","USAGE_CODE"=>"featured","SONG_YEAR"=>1975),
+	array("ID_SONG"=>null,"SONG_ID_WIKIDATA"=>null,"SONG_TITLE"=>"Feed <My> Frankenstein","PERFORMER"=>"Alice Cooper","USAGE_CODE"=>null,"SONG_YEAR"=>null),
+),"pagination"=>array("songs"=>array("total"=>3)));
+f_check("work songs: matched title linked to Wikidata, page title escaped, usage labelled, total shown",f_apisongssection($arrsongrecord,"songs","work"),
+	"<h2>lib_songs_section: 3</h2><p><small>lib_songs_shown</small></p><p><small>lib_songs_work_note</small></p>"
+	."<table class=\"t2s-songs\"><tr><th>lib_song_title</th><th>lib_song_performer</th><th>lib_song_usage</th><th>lib_song_year</th></tr>"
+	."<tr><td><a href=\"https://www.wikidata.org/wiki/Q187745\" target=\"_blank\" rel=\"noreferrer\" title=\"Wikidata Q187745\">Bohemian Rhapsody</a></td><td>Queen</td><td>lib_song_usage_featured</td><td>1975</td></tr>"
+	."<tr><td>Feed &lt;My&gt; Frankenstein</td><td>Alice Cooper</td><td></td><td></td></tr></table>");
+f_check("no song, no section",f_apisongssection(array("songs"=>array()),"songs","work"),"");
+$arrcards=array();
+ob_start();
+f_apisongworkcards(array("song_movies"=>array(array("ID_MOVIE"=>747,"MOVIE_TITLE"=>"Shaun of the Dead","DAT_RELEASE"=>"2004-04-09","SONG_TITLES"=>"Don't Stop Me Now"))),"song_movies","movie");
+f_check("performer song movies: heading and one card",ob_get_clean(),"<h2>lib_song_movies_section: 1</h2><table></table>");
+f_check("performer song movies: the card",$arrcards,array("movie:747:Shaun of the Dead:2004-04-09:::0"));
+
 echo "\n".$lngchecks." checks, ".$lngfailures." failure(s)\n";
 exit($lngfailures>0 ? 1 : 0);
 ?>

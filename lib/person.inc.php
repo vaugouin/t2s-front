@@ -243,6 +243,14 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 			echo f_moviesectionopen("crew","🛠️",get_movie_string('lib_person_crew'));
 			echo f_apifilmographytable($rstempperson['filmography_crew'] ?? array(),"crew");
 			echo f_moviesectionclose();
+			//The songs this person performs according to Wikidata, then the movies and series that use them
+			echo f_moviesectionwrap("songs","🎵",f_apisongssection($rstempperson,"songs","performer"));
+			ob_start();
+			f_apisongworkcards($rstempperson,"song_movies","movie");
+			echo f_moviesectionwrap("song-movies","🎬",ob_get_clean());
+			ob_start();
+			f_apisongworkcards($rstempperson,"song_series","serie");
+			echo f_moviesectionwrap("song-series","📺",ob_get_clean());
 			//Hook page.beforefooter: blocks of the plugins at the end of the page
 			echo f_pluginhtml("page.beforefooter",array("page"=>"person"));
 			//The anchor bar is built from the sections seen: it goes before the buffered body

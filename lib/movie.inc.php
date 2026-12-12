@@ -487,6 +487,8 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 			ob_start();
 			f_apiadaptedsection("movie",$lngmovieid,$rstempmovie['adapted_movies'] ?? array(),$rstempmovie['adapted_series'] ?? array());
 			echo f_moviesectionwrap("adapted","📚",ob_get_clean(),($struilang!="en"?"Œuvres adaptées de ce film":"Works adapted from this film"));
+			//The songs the film uses, matched to a song item or only named by its Wikipedia page
+			echo f_moviesectionwrap("songs","🎵",f_apisongssection($rstempmovie,"songs","work"));
 			//Hook page.beforefooter: blocks of the plugins at the end of the page. Must stay after the
 			//sections above: a plugin may sum up here what its listeners met on every card of the page.
 			echo f_pluginhtml("page.beforefooter",array("page"=>"movie"));

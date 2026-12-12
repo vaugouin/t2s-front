@@ -974,6 +974,12 @@ $lngmaxLength=150;
 									$strcell="<img src=\"".f_htmlattr($strvalue)."\" style=\"background-color: white;\" width=\"300\" />";
 									$intcellishtml=true;
 									break;
+								case "SONG_ID_WIKIDATA":
+									//A song's Wikidata item, public: linked to Wikidata itself
+									if (preg_match('/^Q[0-9]+$/', trim((string)$strvalue))) {
+										$strcellurl="https://www.wikidata.org/wiki/".trim((string)$strvalue);
+									}
+									break;
 								case "ID_WIKIDATA":
 									$strpropertyid="";
 									if (isset($rstemprecord["ID_PROPERTY"])) {
@@ -1183,6 +1189,8 @@ $lngmaxLength=150;
 							}
 							if ($lngrow==0) {
 								$arrcolumnsvisible=array();
+								//A song row (SONG_TITLE first) is one card: its performer, use and year join the title
+								$intt2ssongrows=false;
 								foreach ($rstemprecord as $strkey => $strvalue) {
 									if ($intdebug) {
 										echo "<br />$strkey = $strvalue";
@@ -1434,6 +1442,22 @@ $lngmaxLength=150;
 										} else {
 											$intisvisible=false;
 										}
+										break;
+									case "SONG_TITLE":
+										$strlabel=$strkey;
+										$intisvisible=true;
+										if ($lngcol==0) {
+											$strlabel=get_movie_string('lib_songs_section');
+											$strresultkeycolumn=$strkey;
+											$intt2ssongrows=true;
+										}
+										break;
+									case "SONG_ID_WIKIDATA":
+									case "PERFORMER":
+									case "USAGE_CODE":
+									case "SONG_YEAR":
+										$strlabel=$strkey;
+										$intisvisible=!$intt2ssongrows;
 										break;
 									case "PERSON_NAME":
 									case "MOVIE_TITLE":
@@ -2585,6 +2609,27 @@ $lngmaxLength=150;
 										default:
 											break;
 										}
+										break;
+									case "SONG_TITLE":
+										if (!$intt2ssongrows || $lngcol!=0) {
+											break;
+										}
+										$arrresultkeyvalues[]=$strvalue;
+										//The card opens the song's Wikidata item, when the song is matched to one
+										$strsongqid=trim((string)($rstemprecord["SONG_ID_WIKIDATA"] ?? ""));
+										if ($strrowurl=="" && preg_match('/^Q[0-9]+$/', $strsongqid)) {
+											$strrowurl="https://www.wikidata.org/wiki/".$strsongqid;
+										}
+										$arrmeta=array();
+										if (trim((string)($rstemprecord["PERFORMER"] ?? ""))!="") { $arrmeta[]=trim((string)$rstemprecord["PERFORMER"]); }
+										$strsongusage=trim((string)($rstemprecord["USAGE_CODE"] ?? ""));
+										if ($strsongusage!="" && preg_match('/^[a-z_]+$/', $strsongusage)) { $arrmeta[]=get_movie_string('lib_song_usage_'.$strsongusage); }
+										if (trim((string)($rstemprecord["SONG_YEAR"] ?? ""))!="") { $arrmeta[]=trim((string)$rstemprecord["SONG_YEAR"]); }
+										$lngsongmoviecount=(int)($rstemprecord["MOVIE_COUNT"] ?? 0);
+										$lngsongseriecount=(int)($rstemprecord["SERIE_COUNT"] ?? 0);
+										if ($lngsongmoviecount>0) { $arrmeta[]=get_movie_string('lib_song_movie_count').": ".$lngsongmoviecount; }
+										if ($lngsongseriecount>0) { $arrmeta[]=get_movie_string('lib_song_serie_count').": ".$lngsongseriecount; }
+										$strcardtext="<div class=\"search-poster-card-text\"><div class=\"search-poster-card-title\">".f_htmlspecialchars($strvalue)."</div>".(count($arrmeta)>0 ? "<div class=\"search-poster-card-year\">".f_htmlspecialchars(implode(" · ", $arrmeta))."</div>" : "")."</div>";
 										break;
 									default:
 										$strvalueclean=trim((string)$strvalue);

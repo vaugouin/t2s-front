@@ -528,4 +528,86 @@ if (!function_exists('f_apiwikipediaidline')) {
 	}
 }
 
+if (!function_exists('f_apisongtitlehtml')) {
+	//Purpose: the title of a song, linked to its Wikidata item when the song is matched to one
+	//Params: $arrsong a row of a songs list of the API (SONG_TITLE, SONG_ID_WIKIDATA)
+	//Returns: the HTML of the title
+	function f_apisongtitlehtml($arrsong) {
+		$strtitle=htmlspecialchars((string)($arrsong['SONG_TITLE'] ?? ''), ENT_QUOTES, 'UTF-8');
+		$strqid=trim((string)($arrsong['SONG_ID_WIKIDATA'] ?? ''));
+		if (!preg_match('/^Q[0-9]+$/', $strqid)) {
+			return $strtitle;
+		}
+		return "<a href=\"https://www.wikidata.org/wiki/".$strqid."\" target=\"_blank\" rel=\"noreferrer\" title=\"Wikidata ".$strqid."\">".$strtitle."</a>";
+	}
+}
+
+if (!function_exists('f_apisongssection')) {
+	//Purpose: the songs of a record as a table. For a movie or a series ($strmode "work"): title,
+	//	performer, how the work uses the song, year. For a person or a group ("performer"):
+	//	title, year, and the number of movies and series that use it. The record carries the
+	//	first page of the list; the heading gives the total when there are more.
+	//Params: $arrrecord the API record; $strcollection the list ("songs"); $strmode "work" or "performer"
+	//Returns: the HTML of the heading, the note and the table, "" when the record has no song
+	function f_apisongssection($arrrecord, $strcollection, $strmode) {
+		$arrsongs=(is_array($arrrecord[$strcollection] ?? null) ? $arrrecord[$strcollection] : array());
+		if (count($arrsongs)<=0) {
+			return "";
+		}
+		$lngtotal=max(count($arrsongs), (int)f_apicollectiontotal($arrrecord, $strcollection));
+		$strhtml="<h2>".get_movie_string('lib_songs_section').": ".$lngtotal."</h2>";
+		if ($lngtotal>count($arrsongs)) {
+			$strhtml.="<p><small>".htmlspecialchars(sprintf(get_movie_string('lib_songs_shown'), count($arrsongs), $lngtotal), ENT_QUOTES, 'UTF-8')."</small></p>";
+		}
+		$strhtml.="<p><small>".htmlspecialchars(get_movie_string($strmode=="work" ? 'lib_songs_work_note' : 'lib_songs_performer_note'), ENT_QUOTES, 'UTF-8')."</small></p>";
+		$strhtml.="<table class=\"t2s-songs\"><tr><th>".get_movie_string('lib_song_title')."</th>";
+		if ($strmode=="work") {
+			$strhtml.="<th>".get_movie_string('lib_song_performer')."</th><th>".get_movie_string('lib_song_usage')."</th><th>".get_movie_string('lib_song_year')."</th></tr>";
+		} else {
+			$strhtml.="<th>".get_movie_string('lib_song_year')."</th><th>".get_movie_string('lib_song_movie_count')."</th><th>".get_movie_string('lib_song_serie_count')."</th></tr>";
+		}
+		foreach ($arrsongs as $arrsong) {
+			$strhtml.="<tr><td>".f_apisongtitlehtml($arrsong)."</td>";
+			if ($strmode=="work") {
+				$strusage=trim((string)($arrsong['USAGE_CODE'] ?? ''));
+				$strusagelabel=($strusage!="" && preg_match('/^[a-z_]+$/', $strusage) ? get_movie_string('lib_song_usage_'.$strusage) : "");
+				$strhtml.="<td>".htmlspecialchars((string)($arrsong['PERFORMER'] ?? ''), ENT_QUOTES, 'UTF-8')."</td>";
+				$strhtml.="<td>".htmlspecialchars((string)$strusagelabel, ENT_QUOTES, 'UTF-8')."</td>";
+				$strhtml.="<td>".htmlspecialchars((string)($arrsong['SONG_YEAR'] ?? ''), ENT_QUOTES, 'UTF-8')."</td></tr>";
+			} else {
+				$strhtml.="<td>".htmlspecialchars((string)($arrsong['SONG_YEAR'] ?? ''), ENT_QUOTES, 'UTF-8')."</td>";
+				$strhtml.="<td>".(int)($arrsong['MOVIE_COUNT'] ?? 0)."</td><td>".(int)($arrsong['SERIE_COUNT'] ?? 0)."</td></tr>";
+			}
+		}
+		return $strhtml."</table>";
+	}
+}
+
+if (!function_exists('f_apisongworkcards')) {
+	//Purpose: the cards of the movies or series that use the songs of a performer, best rated
+	//	first, each with the titles of the songs it uses in place of the overview
+	//Params: $arrrecord the API record; $strcollection "song_movies" or "song_series"; $strtype "movie" or "serie"
+	//Returns: nothing; echoes the heading and the cards, nothing when the list is empty
+	function f_apisongworkcards($arrrecord, $strcollection, $strtype) {
+		$arrrows=(is_array($arrrecord[$strcollection] ?? null) ? $arrrecord[$strcollection] : array());
+		if (count($arrrows)<=0) {
+			return;
+		}
+		$lngtotal=max(count($arrrows), (int)f_apicollectiontotal($arrrecord, $strcollection));
+		echo "<h2>".get_movie_string($strtype=="movie" ? 'lib_song_movies_section' : 'lib_song_series_section').": ".$lngtotal."</h2>";
+		if ($lngtotal>count($arrrows)) {
+			echo "<p><small>".htmlspecialchars(sprintf(get_movie_string('lib_songs_shown'), count($arrrows), $lngtotal), ENT_QUOTES, 'UTF-8')."</small></p>";
+		}
+		echo "<table>";
+		foreach ($arrrows as $arrrow) {
+			$arrrow['ORIGINAL_TITLE']=$arrrow[$strtype=="movie" ? 'MOVIE_TITLE' : 'SERIE_TITLE'] ?? '';
+			//The card prints the overview as HTML: the titles are escaped here
+			$arrrow['OVERVIEW']=htmlspecialchars(get_movie_string('lib_song_titles').": ".(string)($arrrow['SONG_TITLES'] ?? ''), ENT_QUOTES, 'UTF-8');
+			$arrrow['GENRES']='';
+			f_apiworkcardrow($arrrow, $strtype);
+		}
+		echo "</table>";
+	}
+}
+
 ?>

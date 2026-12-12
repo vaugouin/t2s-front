@@ -9,6 +9,7 @@ include(__DIR__."/language.inc.php");
 include_once(__DIR__."/movie-sections.inc.php");
 include_once(__DIR__."/api-list-pagination.inc.php");
 include_once(__DIR__."/work-properties-format.inc.php");
+include_once(__DIR__."/api-work-blocks.inc.php");
 include_once(__DIR__."/api-list-pagination.inc.php");
 
 if (!function_exists('f_groupworkmembershtml')) {
@@ -270,6 +271,14 @@ if (!function_exists('f_groupworkpaginationhtml')) {
 				}
 			}
 			echo f_moviesectionclose();
+			//The songs this group performs according to Wikidata, then the movies and series that use them
+			echo f_moviesectionwrap("songs","🎵",f_apisongssection($rstemp,"songs","performer"));
+			ob_start();
+			f_apisongworkcards($rstemp,"song_movies","movie");
+			echo f_moviesectionwrap("song-movies","🎬",ob_get_clean());
+			ob_start();
+			f_apisongworkcards($rstemp,"song_series","serie");
+			echo f_moviesectionwrap("song-series","📺",ob_get_clean());
 			//The anchor bar is built from the sections seen: it goes before the buffered body
 			$strfichebody=ob_get_clean();
 			echo f_movieanchorbar();
