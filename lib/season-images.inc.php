@@ -2,44 +2,24 @@
 //The page draws the site header and footer like every other page (theme, menu, language
 //switch); its own styles follow the header, in the body.
 //PhotoSwipe 5 (MIT), see lib/image-gallery.inc.php
+//This page reads all its data from the API: no database connection is opened for it.
+$intapionly=true;
 include_once(__DIR__."/image-gallery.inc.php");
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
+include_once(__DIR__."/t2s-gallery.inc.php");
 
-$lngserieid=f_stringtolong(f_request2("serieid"));
-$lngseasonnumber=f_stringtolong(f_request2("season"));
-$lngseasonid=0;
+$lngserieid=f_apirequestlong("serieid");
+$lngseasonnumber=f_apirequestlong("season");
 $strcontenturl="";
 $strcontenttype=get_movie_string('lib_season_season');
-
-if ($lngserieid>0 && $lngseasonnumber>=0) {
-	$strsqlseason="SELECT ID_SEASON FROM ".$strsqlns."TMDB_SEASON WHERE ID_SERIE = ".f_longtosql($lngserieid)." AND SEASON_NUMBER = ".f_longtosql($lngseasonnumber)." AND DELETED = 0 ";
-	$lngseasonid=f_stringtolong(f_fieldfromquery($strsqlseason));
+$strapipath="";
+if ($lngserieid>0) {
+	$strapipath="/images/season/".$lngserieid."/".$lngseasonnumber;
 	$strcontenturl="season.php?serieid=".$lngserieid."&season=".$lngseasonnumber;
 }
-
-if (f_requestisfieldset("imagetype")) {
-	$strimagetype=f_request2("imagetype");
-	switch ($strimagetype) {
-	case "poster":
-	case "backdrop":
-	case "logo":
-	case "profile":
-	case "still":
-	case "all":
-		break;
-	default:
-		$strimagetype="all";
-		break;
-	}
-} else {
-	$strimagetype="all";
-}
-if (f_requestisfieldset("lang")) {
-	$strlang=strtolower(substr(trim(f_request2("lang")),0,2));
-} else {
-	$strlang="";
-}
+$strimagetype=f_t2sgalleryimagetype(array("poster","backdrop","logo","profile","still"));
+$strlang=f_t2sgallerylang();
 //The styles of the gallery go in <head>, through the header
 ob_start();
 ?>
@@ -71,35 +51,8 @@ f_headerdisplay(get_movie_string('lib_images_gallery'),"",array(),$strgalleryhea
 
 <div id="imagegallery">
 <?php
-	$strsqlimages="";
-	$strsqlimages.="SELECT TYPE_IMAGE, IMAGE_PATH, WIDTH, HEIGHT ";
-    $strsqlimages.="FROM ".$strsqlns."TMDB_SEASON_IMAGE ";
-    $strsqlimages.="WHERE ID_SERIE = ".f_longtosql($lngserieid)." ";
-    $strsqlimages.="AND ID_SEASON = ".f_longtosql($lngseasonid)." ";
-    $strsqlimages.="AND DELETED = 0 ";
-    if ($strimagetype!="all") {
-	    $strsqlimages.="AND TYPE_IMAGE = ".f_stringtosql($strimagetype)." ";
-	}
-	if ($strlang!="") {
-	    $strsqlimages.="AND (LANG = ".f_stringtosql($strlang)." OR LANG IS NULL OR LANG = '') ";
-	}
-    $strsqlimages.="ORDER BY TYPE_IMAGE, DISPLAY_ORDER, ID_ROW ";
-	$resultimages=f_sqlselect($strsqlimages);
-	$images=array();
-	if ($resultimages) {
-		while ($rstempimage=f_sqlresultfetcharray($resultimages)) {
-			$strimagepath=$rstempimage["IMAGE_PATH"];
-		    $images[] = [
-		        'large' => "https://image.tmdb.org/t/p/w780".$strimagepath,
-		        'thumb' => "https://media.themoviedb.org/t/p/w130_and_h195_bestv2".$strimagepath,
-		        'title' => f_gallerytypelabel($rstempimage['TYPE_IMAGE']),
-		        'type' => $rstempimage['TYPE_IMAGE'],
-		        'width' => f_stringtolong($rstempimage['WIDTH']),
-		        'height' => f_stringtolong($rstempimage['HEIGHT'])
-		    ];
-		}
-		f_sqlfreeresult($resultimages);
-	}
+	$strname="";
+	$images=($strapipath!="") ? f_t2sgalleryimages($strapipath,$strimagetype,$strlang,$strname) : array();
 	foreach ($images as $image) {
 		//The link carries data-pswp-width / data-pswp-height, computed from the WIDTH and HEIGHT columns
 		echo f_galleryitemhtml($image['large'],$image['thumb'],$image['title'],$image['width'],$image['height'],$image['type']);

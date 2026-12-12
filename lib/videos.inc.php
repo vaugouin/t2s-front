@@ -1,34 +1,29 @@
 <?php
 //The page draws the site header and footer like every other page (theme, menu, language
 //switch); its own styles follow the header, in the body.
+//This page reads all its data from the API: no database connection is opened for it.
+$intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
+include_once(__DIR__."/t2s-gallery.inc.php");
 
-// Gallery of all YouTube videos linked to a content (movie / serie),
-// sibling of images.php. Reads T_WC_TMDB_MOVIE_VIDEO / T_WC_TMDB_SERIE_VIDEO (ID_* indexed),
-// keeps only YouTube rows, and renders each as a lazy-loaded thumbnail linking to the video
-// (lazy-loading is the lesson of images.php: don't fetch every thumbnail at once).
+// Gallery of the YouTube videos of a movie or a series, sibling of images.php, from the API
+// (/videos/movie/{id}, /videos/serie/{id}): each video is a lazy-loaded thumbnail linking to
+// the player (lazy-loading is the lesson of images.php: don't fetch every thumbnail at once).
 $strcontenttype="";
-if (f_requestisfieldset("movieid")) {
-	$lngcontentid=f_stringtolong(f_request2("movieid"));
-	$strcontenttype="movie";
-	$strvideotable="T_WC_TMDB_MOVIE_VIDEO";
-	$strkeyfieldname="ID_MOVIE";
+$lngcontentid=0;
+foreach (array("movie","serie") as $strkind) {
+	$lngid=f_apirequestlong($strkind."id");
+	if ($lngid>0) {
+		$strcontenttype=$strkind;
+		$lngcontentid=$lngid;
+	}
 }
-if (f_requestisfieldset("serieid")) {
-	$lngcontentid=f_stringtolong(f_request2("serieid"));
-	$strcontenttype="serie";
-	$strvideotable="T_WC_TMDB_SERIE_VIDEO";
-	$strkeyfieldname="ID_SERIE";
-}
+$strcontenturl="";
 if ($strcontenttype!="") {
 	$strcontenturl=$strcontenttype.".php?".$strcontenttype."id=".$lngcontentid;
 }
-if (f_requestisfieldset("lang")) {
-	$strlang=strtolower(substr(trim(f_request2("lang")),0,2));
-} else {
-	$strlang="";
-}
+$strlang=f_t2sgallerylang();
 //The styles of the gallery go in <head>, through the header
 ob_start();
 ?>
@@ -108,19 +103,15 @@ f_headerdisplay(get_movie_string('lib_videos_gallery'),"",array(),$strgalleryhea
 <?php
 	$lngvideocount=0;
 	if ($strcontenttype!="" && $lngcontentid>0) {
-		$strsqlvideos ="SELECT VIDEO_KEY, VIDEO_NAME, VIDEO_TYPE, OFFICIAL ";
-		$strsqlvideos.="FROM ".$strvideotable." ";
-		$strsqlvideos.="WHERE ".$strkeyfieldname." = ".f_longtosql($lngcontentid)." ";
-		$strsqlvideos.="AND (DELETED IS NULL OR DELETED = 0) ";
-		$strsqlvideos.="AND VIDEO_SITE = 'YouTube' ";
-		$strsqlvideos.="AND VIDEO_KEY IS NOT NULL AND VIDEO_KEY <> '' ";
+		$arrquery=array();
 		if ($strlang!="") {
-			$strsqlvideos.="AND (LANG = ".f_stringtosql($strlang)." OR LANG IS NULL OR LANG = '') ";
+			$arrquery["lang"]=$strlang;
 		}
-		$strsqlvideos.="ORDER BY OFFICIAL DESC, DISPLAY_ORDER ";
-		$resultvideos=f_sqlselect($strsqlvideos);
-		if ($resultvideos) {
-			while ($rstempvideo=f_sqlresultfetcharray($resultvideos)) {
+		$inthttpcode=0;
+		$strerror="";
+		$rstempapi=f_apiget("/videos/".$strcontenttype."/".$lngcontentid,$arrquery,$inthttpcode,$strerror);
+		if (is_array($rstempapi)) {
+			foreach (($rstempapi["videos"] ?? array()) as $rstempvideo) {
 				$strvideokey=trim((string)$rstempvideo["VIDEO_KEY"]);
 				if ($strvideokey=="") {
 					continue;
@@ -147,7 +138,6 @@ f_headerdisplay(get_movie_string('lib_videos_gallery'),"",array(),$strgalleryhea
 				echo $strelem;
 				$lngvideocount++;
 			}
-			f_sqlfreeresult($resultvideos);
 		}
 	}
 	if ($lngvideocount==0) {

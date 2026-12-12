@@ -2,77 +2,29 @@
 //The page draws the site header and footer like every other page (theme, menu, language
 //switch); its own styles follow the header, in the body.
 //PhotoSwipe 5 (MIT), see lib/image-gallery.inc.php
+//This page reads all its data from the API: no database connection is opened for it.
+$intapionly=true;
 include_once(__DIR__."/image-gallery.inc.php");
 include(__DIR__."/global-light.inc.php");
-include(__DIR__."/language.inc.php");  
+include(__DIR__."/language.inc.php");
+include_once(__DIR__."/t2s-gallery.inc.php");
 
+//The record whose images are shown: the first identifier present in the request
 $strcontenttype="";
-if (f_requestisfieldset("networkid")) {
-	$lngcontentid=f_stringtolong(f_request2("networkid"));
-	$strcontenttype="network";
-	$strimagetable="T_WC_TMDB_NETWORK_IMAGE";
-	$strkeyfieldname="ID_NETWORK";
+$lngcontentid=0;
+foreach (array("network","movie","serie","person","collection","company") as $strkind) {
+	$lngid=f_apirequestlong($strkind."id");
+	if ($lngid>0) {
+		$strcontenttype=$strkind;
+		$lngcontentid=$lngid;
+	}
 }
-if (f_requestisfieldset("movieid")) {
-	$lngcontentid=f_stringtolong(f_request2("movieid"));
-	$strcontenttype="movie";
-	$strimagetable="T_WC_TMDB_MOVIE_IMAGE";
-	$strkeyfieldname="ID_MOVIE";
-}
-if (f_requestisfieldset("serieid")) {
-	$lngcontentid=f_stringtolong(f_request2("serieid"));
-	$strcontenttype="serie";
-	$strimagetable="T_WC_TMDB_SERIE_IMAGE";
-	$strkeyfieldname="ID_SERIE";
-}
-if (f_requestisfieldset("personid")) {
-	$lngcontentid=f_stringtolong(f_request2("personid"));
-	$strcontenttype="person";
-	$strimagetable="T_WC_TMDB_PERSON_IMAGE";
-	$strkeyfieldname="ID_PERSON";
-}
-if (f_requestisfieldset("collectionid")) {
-	$lngcontentid=f_stringtolong(f_request2("collectionid"));
-	$strcontenttype="collection";
-	$strimagetable="T_WC_TMDB_COLLECTION_IMAGE";
-	$strkeyfieldname="ID_COLLECTION";
-}
-if (f_requestisfieldset("companyid")) {
-	$lngcontentid=f_stringtolong(f_request2("companyid"));
-	$strcontenttype="company";
-	$strimagetable="T_WC_TMDB_COMPANY_IMAGE";
-	$strkeyfieldname="ID_COMPANY";
-}
+$strcontenturl="";
 if ($strcontenttype!="") {
-	//Content type is known
 	$strcontenturl=$strcontenttype.".php?".$strcontenttype."id=".$lngcontentid;
 }
-
-if (f_requestisfieldset("imagetype")) {
-	$strimagetype=f_request2("imagetype");
-	switch ($strimagetype) {
-	case "poster":
-	case "backdrop":
-	case "logo":
-	case "profile":
-	case "all":
-		
-		break;
-	default:
-		$strimagetype="all";
-		break;
-	}
-} else {
-	//Default image type
-	$strimagetype="poster";
-	$strimagetype="backdrop";
-	$strimagetype="all";
-}
-if (f_requestisfieldset("lang")) {
-	$strlang=strtolower(substr(trim(f_request2("lang")),0,2));
-} else {
-	$strlang="";
-}
+$strimagetype=f_t2sgalleryimagetype(array("poster","backdrop","logo","profile"));
+$strlang=f_t2sgallerylang();
 //The styles of the gallery go in <head>, through the header
 ob_start();
 ?>
@@ -104,44 +56,8 @@ f_headerdisplay(get_movie_string('lib_images_gallery'),"",array(),$strgalleryhea
 
 <div id="imagegallery">
 <?php
-	// The WHERE is index-served (KEY ID_MOVIE / ID_SERIE / …), so the slow part
-	// was the browser fetching every thumbnail at once (no lazy-loading, see the <img> below).
-	// Also skip soft-deleted rows and order best-first (DISPLAY_ORDER), both indexed.
-	$strsqlmovie="";
-	$strsqlmovie.="SELECT TYPE_IMAGE, IMAGE_PATH, WIDTH, HEIGHT ";
-    $strsqlmovie.="FROM ".$strimagetable." ";
-    $strsqlmovie.="WHERE ".$strkeyfieldname." = ".f_longtosql($lngcontentid)." ";
-    $strsqlmovie.="AND (DELETED IS NULL OR DELETED = 0) ";
-    $strsqlmovie.="AND IMAGE_PATH IS NOT NULL AND IMAGE_PATH <> '' ";
-    if ($strimagetype!="all") {
-	    $strsqlmovie.="AND TYPE_IMAGE = ".f_stringtosql($strimagetype)." ";
-	}
-	if ($strlang!="") {
-	    $strsqlmovie.="AND (LANG = ".f_stringtosql($strlang)." OR LANG IS NULL OR LANG = '') ";
-	}
-    $strsqlmovie.="ORDER BY TYPE_IMAGE, DISPLAY_ORDER ";
-    //OR TYPE_IMAGE = 'poster'
-    //OR TYPE_IMAGE = 'backdrop'
-    //echo "<br />\$strsqlmovie=$strsqlmovie";
-	$resultmovie=f_sqlselect($strsqlmovie);
-	$images=array();
-	if ($resultmovie) {
-		while ($rstempmovie=f_sqlresultfetcharray($resultmovie)) {
-			$strmovieimagepath=$rstempmovie["IMAGE_PATH"];
-		    $images[] = [
-		        'large' => "https://image.tmdb.org/t/p/w780".$strmovieimagepath,
-		        'thumb' => "https://media.themoviedb.org/t/p/w130_and_h195_bestv2".$strmovieimagepath,
-		        'title' => f_gallerytypelabel($rstempmovie['TYPE_IMAGE']),
-		        'type' => $rstempmovie['TYPE_IMAGE'],
-		        'width' => f_stringtolong($rstempmovie['WIDTH']),
-		        'height' => f_stringtolong($rstempmovie['HEIGHT'])
-		    ];
-		}
-		f_sqlfreeresult($resultmovie);
-	}
-	//echo "<br />\$images=$images<br />";
-	//print_r($images);
-	
+	$strname="";
+	$images=($strcontenttype!="") ? f_t2sgalleryimages("/images/".$strcontenttype."/".$lngcontentid,$strimagetype,$strlang,$strname) : array();
     foreach ($images as $image) {
     	//The link carries data-pswp-width / data-pswp-height, computed from the WIDTH and HEIGHT columns
     	echo f_galleryitemhtml($image['large'],$image['thumb'],$image['title'],$image['width'],$image['height'],$image['type']);
