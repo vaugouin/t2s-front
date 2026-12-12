@@ -81,7 +81,9 @@ echo "\nThe three gallery pages\n";
 foreach (array("images","season-images","episode-images") as $strpage) {
 	$strsource=file_get_contents(__DIR__."/../lib/".$strpage.".inc.php");
 	f_check($strpage.": no lightGallery left",stripos($strsource,"lightgallery"),false);
-	f_check($strpage.": selects WIDTH and HEIGHT",strpos($strsource,"SELECT TYPE_IMAGE, IMAGE_PATH, WIDTH, HEIGHT ")!==false,true);
+	//The pages read their images from the API (/images/...), which sends WIDTH and HEIGHT; they no longer query the database.
+	f_check($strpage.": reads /images from the API",strpos($strsource,"\"/images/")!==false,true);
+	f_check($strpage.": no SQL left",strpos($strsource,"SELECT ")===false,true);
 	f_check($strpage.": gallery element",strpos($strsource,"<div id=\"imagegallery\">")!==false,true);
 	f_check($strpage.": script on the same element",strpos($strsource,"echo f_galleryscripthtml(\"imagegallery\");")!==false,true);
 	//The page draws the site header, which prints the gallery stylesheet in <head>

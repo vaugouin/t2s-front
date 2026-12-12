@@ -96,7 +96,7 @@ f_check("global-light replaces the site's key with the visitor's in the demo mod
 $strsearch=file_get_contents(__DIR__."/../lib/text2sql-search.inc.php");
 $lngposgate=strpos($strsearch,'!empty($intbyok) && $stropenaiapikey==""');
 $lngposcall=strpos($strsearch,'$arrtext2sql=f_movietext2sqlsearch(');
-f_check("demo mode ignores the colour parameter and cookie",strpos($strgloballight,"unset(\$_GET['apicolor'],\$_POST['apicolor'],\$_COOKIE['apicolor']);")!==false,true);
+f_check("demo mode ignores the colour parameter and cookie",strpos($strgloballight,"unset(\$_GET['apicolor'],\$_POST['apicolor'],\$_REQUEST['apicolor'],\$_COOKIE['apicolor']);")!==false,true);
 f_check("demo mode filters the three model lists",substr_count($strgloballight,"=f_byokopenaimodels(\$arrallowed"),3);
 f_check("demo mode: these come after the model lists are defined",strpos($strgloballight,"=f_byokopenaimodels(")>strpos($strgloballight,"$arrallowedcomplexmodels=array("),true);
 f_check("the search page asks for a key before it can call the API",$lngposgate!==false && $lngposcall!==false && $lngposgate<$lngposcall,true);
