@@ -11,6 +11,7 @@
 //
 //Under any other prefix the page does not exist (404): the site's own key is never replaced there.
 
+$intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 include_once(__DIR__."/byok.inc.php");

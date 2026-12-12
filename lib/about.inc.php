@@ -5,6 +5,7 @@
 //SITE_REPOSITORY_URL in .env: address of the public source repository. Optional: without it the
 //"Source code" section is left out.
 
+$intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 

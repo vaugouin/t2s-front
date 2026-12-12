@@ -22,6 +22,7 @@
 //configured deployment must degrade into a clean error here, not into a page of warnings.
 //Everything discarded goes to the error log, where it belongs.
 ob_start();
+$intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 include(__DIR__."/vision-image.inc.php");

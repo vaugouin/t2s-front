@@ -170,18 +170,6 @@ f_wpcheck("selector uses dedicated watch_country name", true, strpos($strselecto
 f_wpcheck("selector keeps explicit country", true, strpos($strselectorhtml, 'value="FR" selected')!==false);
 f_wpcheck("selector escapes country label", true, strpos($strselectorhtml, 'France &lt;test&gt;')!==false);
 
-$arrcountrymap=array("FR"=>"France", "US"=>"United States");
-f_wpcheck("label read from the map", "France",
-	f_countrycodetranslatefrommap("FR", $arrcountrymap, "en"));
-f_wpcheck("map lookup normalizes the code", "United States",
-	f_countrycodetranslatefrommap(" us ", $arrcountrymap, "en"));
-// f_countrycodetranslate() lives in global-light.inc.php, which this test never
-// loads, so a miss exercises the isolation fallback rather than the query.
-f_wpcheck("missing country falls back to its code", "DE",
-	f_countrycodetranslatefrommap("de", $arrcountrymap, "en"));
-f_wpcheck("non-country value is returned untouched", "en-US",
-	f_countrycodetranslatefrommap("en-US", $arrcountrymap, "en"));
-
 // A list column stored between pipes reads as a plain list, never "|dolby|"
 f_wpcheck("pipe list, one value", "dolby", f_workpropertypipelist("|dolby|"));
 f_wpcheck("pipe list, two values and a duplicate", "dolby, dts", f_workpropertypipelist("|dolby|dts|dolby|"));

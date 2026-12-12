@@ -2,6 +2,7 @@
 ini_set('memory_limit', -1);
 ini_set('max_execution_time',-1);
 
+$intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 include_once(__DIR__."/watch-country.inc.php");
@@ -20,11 +21,11 @@ $lngcookieexpires=time()+(365*24*60*60);
 $arrwatchcountryoptions=f_apiwatchcountryoptions($struilang);
 $strwatchcountry=f_apiwatchcountryresolve($arrwatchcountryoptions);
 
-$strapicolor=trim(f_request2("apicolor"));
-$streemodel=trim(f_request2("eemodel"));
-$strt2smodel=trim(f_request2("t2smodel"));
-$strcomplexmodel=trim(f_request2("complexmodel"));
-$strresultentitymodel=trim(f_request2("resultentitymodel"));
+$strapicolor=trim(f_apirequeststring("apicolor",200));
+$streemodel=trim(f_apirequeststring("eemodel",200));
+$strt2smodel=trim(f_apirequeststring("t2smodel",200));
+$strcomplexmodel=trim(f_apirequeststring("complexmodel",200));
+$strresultentitymodel=trim(f_apirequeststring("resultentitymodel",200));
 //The single-value answer task is removed; never sent (an old
 //answermodel cookie is ignored).
 $stranswermodel="";
@@ -126,7 +127,7 @@ if (f_requestisfieldset("speedset")) {
 	$arrfastticked=array();
 	$arrultrafastticked=array();
 	foreach ($arrfasttasks as $strtask=>$strfield) {
-		$strspeed=trim(f_request2("speed_".$strtask));
+		$strspeed=trim(f_apirequeststring("speed_".$strtask,200));
 		if ($strspeed=="ultrafast" && isset($arrultrafasttasks[$strtask])) {
 			$arrultrafastticked[]=$strtask;
 		} elseif ($strspeed=="fast") {
@@ -141,7 +142,7 @@ if (f_requestisfieldset("speedset")) {
 $arrfasttasksset=f_text2sqlfasttasks();
 $arrultrafasttasksset=f_text2sqlultrafasttasks();
 
-$strreturnurl=trim(f_request2("return"));
+$strreturnurl=trim(f_apirequeststring("return",200));
 if ($strreturnurl=="") {
 	$strreturnurl="index.php";
 }
@@ -169,7 +170,7 @@ if ($strreturnurl=="") {
  	$strreturnurl=$strreturnurlcandidate;
  }
 
-if ($intdbavailable) {
+{
 	f_headerdisplay(get_movie_string('lib_text2sql_settings'));
 	echo "<h1><a href=\"text2sql-settings.php\">".get_movie_string('lib_text2sql_settings')."</a></h1>";
 
@@ -343,10 +344,6 @@ if ($intdbavailable) {
 	echo "<p><a href=\"".htmlspecialchars($strreturnurl,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')."\">".get_movie_string('lib_settings_back')."</a></p>";
 
 	f_footerdisplay();
-} else {
-	$strmessage=get_movie_string('lib_db_not_available');
-	f_headerdisplay($strmessage);
-	echo "<h1>".$strmessage."</h1>";
 }
 
 ?>

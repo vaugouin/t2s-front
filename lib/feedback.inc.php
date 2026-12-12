@@ -20,6 +20,7 @@
 //one PHP notice in front of the JSON would make it unreadable for the caller, and would commit the
 //headers before a status code could be set. Everything discarded goes to the error log.
 ob_start();
+$intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 include(__DIR__."/feedback-ui.inc.php");

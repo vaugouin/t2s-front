@@ -5,6 +5,7 @@
 //all of it, says for each sample whether the showcase can display it, and links every card to
 //its detail page. Its job is to check that a sample flagged as such in the database reaches the API.
 //The card rules live in lib/samples-format.inc.php, side-effect free and tested.
+$intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 include_once(__DIR__."/samples-format.inc.php");
@@ -16,7 +17,7 @@ include_once(__DIR__."/samples-format.inc.php");
 $intsamplescolorchoice=(!empty($intprivate) && empty($intbyok));
 $strapicolor="";
 if ($intsamplescolorchoice) {
-	$strapicolor=trim(f_request2("apicolor"));
+	$strapicolor=trim(f_apirequeststring("apicolor",200));
 	if (!f_requestisfieldset("apicolor") && isset($_COOKIE['apicolor'])) {
 		$strapicolor=trim($_COOKIE['apicolor']);
 	}
@@ -25,13 +26,13 @@ if ($strapicolor!="Blue" && $strapicolor!="Green") {
 	$strapicolor=$strtext2sqlapicolor;
 }
 //"showcase" is what the voice-agent reads; "sample" is the wider IS_SAMPLE set of the search page.
-$strsampleset=strtolower(trim(f_request2("set")));
+$strsampleset=strtolower(trim(f_apirequeststring("set",200)));
 if ($strsampleset!="sample") {
 	$strsampleset="showcase";
 }
 //Display order. "api" keeps the order /samples serves (category DISPLAY_ORDER, then
 //sample DISPLAY_ORDER); the others are re-sorted here, the API is never asked for another order.
-$strsampleorder=f_samplesorder(f_request2("order"));
+$strsampleorder=f_samplesorder(f_apirequeststring("order",200));
 $strapiversion=f_text2sqlapiversion($strapicolor);
 
 f_headerdisplay(get_movie_string('lib_samples_title'));
