@@ -13,6 +13,9 @@ if (f_pluginfilter("request.readwrite",false,array("page"=>"text2sql-search"))) 
 	$intdbreadwrite=true;
 }
 
+//The page reads all its data from the API: no database connection is opened for it,
+//except in private mode, where the plugins may still query the database from a hook
+$intapionly=true;
 include(__DIR__."/global-light.inc.php");
 include(__DIR__."/language.inc.php");
 //Side-effect-free helpers of the picture-based search: format sniffing, image_ref
@@ -28,6 +31,25 @@ include(__DIR__."/t2s-error.inc.php");
 //Side-effect-free mirror of voice-agent's result representations (number card,
 //stat strip, ranked bars, table), chosen from the hint the API returns.
 include(__DIR__."/t2s-representation.inc.php");
+include_once(__DIR__."/t2s-cards.inc.php");
+
+function f_t2ssearchrequest($strfieldname) {
+	//Purpose: A parameter of the search page, cleaned as f_request2() cleans it (SQL keywords,
+	//HTML tags and special characters), without the database: f_request2() first reads, from
+	//the forms table, whether the script has its own protection level, and this page has none.
+	//The question keeps exactly the text the API received before, so its cached answers stay.
+	//Params:	$strfieldname: Name of the parameter (GET, else POST)
+	//Returns: The cleaned value, "" when absent or not a string
+	$strtemp=$_GET[$strfieldname] ?? ($_POST[$strfieldname] ?? "");
+	if (!is_string($strtemp)) {
+		return "";
+	}
+	if (strlen($strtemp)>0) {
+		$strtemp=f_protect_verifchangevalue($strtemp,1);
+	}
+	$strtemp=str_replace("\\'","&#039;",(string)$strtemp);
+	return str_replace("%7b$%7b","",str_replace("{\${","",$strtemp));
+}
 
 if (!function_exists('f_htmlspecialchars')) {
 	function f_htmlspecialchars($val) {
@@ -161,12 +183,12 @@ if (session_status()===PHP_SESSION_NONE) {
 	session_start();
 }
 $lngcookieexpires=time()+(365*24*60*60);
-$strrender=trim(strtolower(f_request2("render")));
-$strapicolor=trim(f_request2("apicolor"));
-$streemodel=trim(f_request2("eemodel"));
-$strt2smodel=trim(f_request2("t2smodel"));
-$strcomplexmodel=trim(f_request2("complexmodel"));
-$strresultentitymodel=trim(f_request2("resultentitymodel"));
+$strrender=trim(strtolower(f_t2ssearchrequest("render")));
+$strapicolor=trim(f_t2ssearchrequest("apicolor"));
+$streemodel=trim(f_t2ssearchrequest("eemodel"));
+$strt2smodel=trim(f_t2ssearchrequest("t2smodel"));
+$strcomplexmodel=trim(f_t2ssearchrequest("complexmodel"));
+$strresultentitymodel=trim(f_t2ssearchrequest("resultentitymodel"));
 //The single-value answer task is removed; never sent (an old
 //answermodel cookie is ignored).
 $stranswermodel="";
@@ -294,19 +316,19 @@ $arrurlquery['render']=$strrenderalt;
 //$arrurlquery['apicolor']=$strapicoloralt;
 $strrenderalturl=(isset($arrurlparsed['path'])?$arrurlparsed['path']:'').(count($arrurlquery)>0?"?".http_build_query($arrurlquery):"").(isset($arrurlparsed['fragment'])?"#".$arrurlparsed['fragment']:'');
 
-$intloadmore=(f_request2("loadmore")=="1");
+$intloadmore=(f_t2ssearchrequest("loadmore")=="1");
 //A loadmore call names the view it feeds: the cards by default, "timeline" for the script that
 //appends the next pages to a timeline (f_t2srep_timeline_more_js())
-$strt2sloadmoreview=trim(strtolower(f_request2("loadmoreview")));
+$strt2sloadmoreview=trim(strtolower(f_t2ssearchrequest("loadmoreview")));
 //Key column of the result (the identifier that names its entity) and the values met while
 //rendering; handed to the search.result.after hook
 $strresultkeycolumn="";
 $arrresultkeyvalues=array();
-$strsearch=trim(f_request2("search"));
+$strsearch=trim(f_t2ssearchrequest("search"));
 $strsearchescaped=$strsearch;
 //echo "<br \>\$strsearch='$strsearch'";
 $strsearch = str_replace("&\#039;","'",$strsearch);
-$strquestionhashed=f_request2("questionhashed");
+$strquestionhashed=f_t2ssearchrequest("questionhashed");
 //The image travels with the question and with the pagination, exactly as
 //question_hashed does. The value is read RAW rather than through f_request2(): it is checked
 //against the house filename pattern right after, and a whitelist that strict is a stronger filter
@@ -324,7 +346,7 @@ if (!f_visionimagerefisvalid($strimageref)) {
 $strvisionshimurl=rtrim(str_replace("\\","/",dirname((string)$strphpself)),"/")."/upload-vision.php";
 $strvisionendpointurl=$strvisionshimurl."?apicolor=".rawurlencode($strapicolor);
 $strimagerefurlpart=($strimageref!=""?"&imageref=".rawurlencode($strimageref):"");
-$lngpage=f_stringtolong(f_string(f_request2("page"),"1"));
+$lngpage=f_stringtolong(f_string(f_t2ssearchrequest("page"),"1"));
 //$intdebug=1;
 if ($intdebug) {
 	echo "<br \>\$strsearch='$strsearch'";
@@ -332,8 +354,8 @@ if ($intdebug) {
 $lngmovieid=0;
 $lngmaxLength=150;
 
-if ($intdbavailable) {
-	//Database is available
+{
+	//Every record of the page comes from the API
 	if (!$intloadmore) {
 		$strh1extra="<a href=\"text2sql-settings.php\" alt=\"".get_movie_string('lib_text2sql_settings')."\" title=\"".get_movie_string('lib_text2sql_settings')."\" class=\"no-hover\">⚙️</a>";
 		//No colour switch in the demo mode: the colour is the one set in global-light.inc.php
@@ -1147,6 +1169,8 @@ if ($intdbavailable) {
 				}
 				if ($lngrowcount > 0) {
 					$strpostersectionlabel="";
+					//The names, years and pictures a row lacks come from the API, in one call for the page
+					f_t2scardsprefetch($apiresults);
 					echo "<div class=\"search-poster-results\">";
 					foreach ($apiresults as $resultitem) {
 						// Each result item has 'index' and 'data' fields
@@ -1585,17 +1609,17 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["POSTER_PATH"])) {
 											$strmovieposterpath=$rstemprecord["POSTER_PATH"];
 										} else {
-											$strmovieposterpath=f_descfromcode("T_WC_T2S_MOVIE","ID_MOVIE","POSTER_PATH",$strvalue);
+											$strmovieposterpath=f_t2scardfield("movie",$strvalue,"POSTER_PATH");
 										}
 										if (isset($rstemprecord["MOVIE_TITLE"])) {
 											$strmovietitle=$rstemprecord["MOVIE_TITLE"];
 										} else {
 											switch ($strrowcontenttype) {
 											case "movie":
-												$strmovietitle=f_descfromcode("T_WC_T2S_MOVIE","ID_MOVIE","MOVIE_TITLE",$strvalue);
+												$strmovietitle=f_t2scardfield("movie",$strvalue,"MOVIE_TITLE");
 												break;
 											case "serie":
-												$strmovietitle=f_descfromcode("T_WC_T2S_SERIE","ID_SERIE","SERIE_TITLE",$strvalue);
+												$strmovietitle=f_t2scardfield("serie",$strvalue,"SERIE_TITLE");
 												break;
 											}
 										}
@@ -1604,28 +1628,16 @@ if ($intdbavailable) {
 										} else {
 											switch ($strrowcontenttype) {
 											case "movie":
-												$strmoviereleaseyear=f_descfromcode("T_WC_T2S_MOVIE","ID_MOVIE","RELEASE_YEAR",$strvalue);
+												$strmoviereleaseyear=f_t2scardfield("movie",$strvalue,"RELEASE_YEAR");
 												break;
 											case "serie":
-												$strseriefirstairyear=f_descfromcode("T_WC_TMDB_SERIE","ID_SERIE","FIRST_AIR_YEAR",$strvalue);
-												$strserielastairyear=f_descfromcode("T_WC_TMDB_SERIE","ID_SERIE","LAST_AIR_YEAR",$strvalue);
+												$strseriefirstairyear=f_t2scardfield("serie",$strvalue,"FIRST_AIR_YEAR");
+												$strserielastairyear=f_t2scardfield("serie",$strvalue,"LAST_AIR_YEAR");
 												$strmoviereleaseyear=$strseriefirstairyear."-".$strserielastairyear;
 												break;
 											}
 										}
 										
-										if ($struilang!="en") {
-											//Read translated movie data from the MySQL database
-											$strsqlmovie="SELECT * FROM ".$strsqlns."TMDB_MOVIE_LANG WHERE ID_MOVIE = ".f_longtosql($strvalue)." AND LANG = ".f_stringtosql($struilang)." AND DELETED = 0 ";
-											$resultmovie=f_sqlselect($strsqlmovie);
-											if ($resultmovie) {
-												if ($rstempmovie=f_sqlresultfetcharray($resultmovie)) {
-													$strmovieposterpath=$rstempmovie['POSTER_PATH'];
-													$strmovietitle=$rstempmovie['TITLE'];
-												}
-												f_sqlfreeresult($resultmovie);
-											}
-										}
 										$strmoviefulltitle=$strmovietitle." (".$strmoviereleaseyear.")";
 										$strcardmedia="<div class=\"search-poster-card-media\"><img src=\"".f_htmlattr(f_getmovieposterpicture($strmovieposterpath,4))."\"".f_t2srep_card_srcset(f_getmovieposterpicture($strmovieposterpath,4))." alt=\"".f_htmlattr($strmoviefulltitle)."\" title=\"".f_htmlattr($strmoviefulltitle)."\" /></div>";
 										$strcardtext="<div class=\"search-poster-card-text\">";
@@ -1685,17 +1697,17 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["POSTER_PATH"])) {
 											$strserieposterpath=$rstemprecord["POSTER_PATH"];
 										} else {
-											$strserieposterpath=f_descfromcode("T_WC_TMDB_SERIE","ID_SERIE","POSTER_PATH",$strvalue);
+											$strserieposterpath=f_t2scardfield("serie",$strvalue,"POSTER_PATH");
 										}
 										if (isset($rstemprecord["SERIE_TITLE"])) {
 											$strserietitle=$rstemprecord["SERIE_TITLE"];
 										} else {
 											switch ($strrowcontenttype) {
 											case "movie":
-												$strserietitle=f_descfromcode("T_WC_T2S_MOVIE","ID_MOVIE","MOVIE_TITLE",$strvalue);
+												$strserietitle=f_t2scardfield("movie",$strvalue,"MOVIE_TITLE");
 												break;
 											case "serie":
-												$strserietitle=f_descfromcode("T_WC_T2S_SERIE","ID_SERIE","SERIE_TITLE",$strvalue);
+												$strserietitle=f_t2scardfield("serie",$strvalue,"SERIE_TITLE");
 												break;
 											}
 										}	
@@ -1704,10 +1716,10 @@ if ($intdbavailable) {
 										} else {
 											switch ($strrowcontenttype) {
 											case "movie":
-												$strseriefirstairyear=f_descfromcode("T_WC_TMDB_MOVIE","ID_MOVIE","DAT_RELEASE",$strvalue);
+												$strseriefirstairyear=f_t2scardfield("movie",$strvalue,"DAT_RELEASE");
 												break;
 											case "serie":
-												$strseriefirstairyear=f_descfromcode("T_WC_TMDB_SERIE","ID_SERIE","FIRST_AIR_YEAR",$strvalue);
+												$strseriefirstairyear=f_t2scardfield("serie",$strvalue,"FIRST_AIR_YEAR");
 												break;
 											}
 										}	
@@ -1719,22 +1731,10 @@ if ($intdbavailable) {
 												$strserielastairyear="";
 												break;
 											case "serie":
-												$strserielastairyear=f_descfromcode("T_WC_TMDB_SERIE","ID_SERIE","LAST_AIR_YEAR",$strvalue);
+												$strserielastairyear=f_t2scardfield("serie",$strvalue,"LAST_AIR_YEAR");
 												break;
 											}
 										}	
-										if ($struilang!="en") {
-											//Read translated serie data from the MySQL database
-											$strsqlserie="SELECT * FROM ".$strsqlns."TMDB_SERIE_LANG WHERE ID_SERIE = ".f_longtosql($strvalue)." AND LANG = ".f_stringtosql($struilang)." AND DELETED = 0 ";
-											$resultserie=f_sqlselect($strsqlserie);
-											if ($resultserie) {
-												if ($rstempserie=f_sqlresultfetcharray($resultserie)) {
-													$strserieposterpath=$rstempserie['POSTER_PATH'];
-													$strserietitle=$rstempserie['TITLE'];
-												}
-												f_sqlfreeresult($resultserie);
-											}
-										}
 										switch ($strrowcontenttype) {
 										case "movie":
 											$strseriefulltitle=$strserietitle." (".$strseriefirstairyear.")";
@@ -1796,12 +1796,12 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["PROFILE_PATH"])) {
 											$strpersonprofilepath=$rstemprecord["PROFILE_PATH"];
 										} else {
-											$strpersonprofilepath=f_descfromcode("T_WC_TMDB_PERSON","ID_PERSON","PROFILE_PATH",$strvalue);
+											$strpersonprofilepath=f_t2scardfield("person",$strvalue,"PROFILE_PATH");
 										}
 										if (isset($rstemprecord["PERSON_NAME"])) {
 											$strpersonname=$rstemprecord["PERSON_NAME"];
 										} else {
-											$strpersonname=f_descfromcode("T_WC_TMDB_PERSON","ID_PERSON","PERSON_NAME",$strvalue);
+											$strpersonname=f_t2scardfield("person",$strvalue,"PERSON_NAME");
 										}
 										$strpersonfullname=$strpersonname;
 										$strcardmedia="<div class=\"search-poster-card-media\"><img src=\"".f_htmlattr(f_getpersonprofilepicture($strpersonprofilepath,2))."\"".f_t2srep_card_srcset(f_getpersonprofilepicture($strpersonprofilepath,2))." alt=\"".f_htmlattr($strpersonfullname)."\" title=\"".f_htmlattr($strpersonfullname)."\" /></div>";
@@ -1833,17 +1833,17 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["TOPIC_TYPE"])) {
 											$strtopictype=$rstemprecord["TOPIC_TYPE"];
 										} else {
-											$strtopictype=f_descfromcode("T_WC_T2S_TOPIC","ID_TOPIC","TOPIC_TYPE",$strvalue);
+											$strtopictype=f_t2scardfield("topic",$strvalue,"TOPIC_TYPE");
 										}
 										if (isset($rstemprecord["TOPIC_SOURCE"])) {
 											$strtopicsource=$rstemprecord["TOPIC_SOURCE"];
 										} else {
-											$strtopicsource=f_descfromcode("T_WC_T2S_TOPIC","ID_TOPIC","TOPIC_SOURCE",$strvalue);
+											$strtopicsource=f_t2scardfield("topic",$strvalue,"TOPIC_SOURCE");
 										}
 										if (isset($rstemprecord["ID_RECORD"])) {
 											$lngtopicrecordid=$rstemprecord["ID_RECORD"];
 										} else {
-											$lngtopicrecordid=f_descfromcode("T_WC_T2S_TOPIC","ID_TOPIC","ID_RECORD",$strvalue);
+											$lngtopicrecordid=f_t2scardfield("topic",$strvalue,"ID_RECORD");
 										}
 										switch ($strtopicsource) {
 										case "keyword":
@@ -1859,12 +1859,12 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["TOPIC_NAME"])) {
 											$strtopicname=$rstemprecord["TOPIC_NAME"];
 										} else {
-											$strtopicname=f_descfromcode("T_WC_T2S_TOPIC","ID_TOPIC","TOPIC_NAME",$strvalue);
+											$strtopicname=f_t2scardfield("topic",$strvalue,"TOPIC_NAME");
 										}
 										if (isset($rstemprecord["POSTER_PATH"])) {
 											$strtopicposterpath=$rstemprecord["POSTER_PATH"];
 										} else {
-											$strtopicposterpath=f_descfromcode("T_WC_T2S_TOPIC","ID_TOPIC","POSTER_PATH",$strvalue);
+											$strtopicposterpath=f_t2scardfield("topic",$strvalue,"POSTER_PATH");
 										}
 										if (trim($strtopicposterpath)!="") {
 											$strimagepath=f_getmovieposterpicture($strtopicposterpath);
@@ -1892,12 +1892,12 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["COMPANY_NAME"])) {
 											$strcompanyname=$rstemprecord["COMPANY_NAME"];
 										} else {
-											$strcompanyname=f_descfromcode("T_WC_TMDB_COMPANY","ID_COMPANY","COMPANY_NAME",$strvalue);
+											$strcompanyname=f_t2scardfield("company",$strvalue,"COMPANY_NAME");
 										}
 										if (isset($rstemprecord["LOGO_PATH"])) {
 											$strcompanylogo=$rstemprecord["LOGO_PATH"];
 										} else {
-											$strcompanylogo=f_descfromcode("T_WC_TMDB_COMPANY","ID_COMPANY","LOGO_PATH",$strvalue);
+											$strcompanylogo=f_t2scardfield("company",$strvalue,"LOGO_PATH");
 										}
 										$strsyntheticimagepath=f_getsyntheticimagepath("company",f_stringtolong($strvalue));
 										if ($strsyntheticimagepath!="") {
@@ -1928,12 +1928,12 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["NETWORK_NAME"])) {
 											$strnetworkname=$rstemprecord["NETWORK_NAME"];
 										} else {
-											$strnetworkname=f_descfromcode("T_WC_TMDB_NETWORK","ID_NETWORK","NETWORK_NAME",$strvalue);
+											$strnetworkname=f_t2scardfield("network",$strvalue,"NETWORK_NAME");
 										}
 										if (isset($rstemprecord["LOGO_PATH"])) {
 											$strnetworklogo=$rstemprecord["LOGO_PATH"];
 										} else {
-											$strnetworklogo=f_descfromcode("T_WC_TMDB_NETWORK","ID_NETWORK","LOGO_PATH",$strvalue);
+											$strnetworklogo=f_t2scardfield("network",$strvalue,"LOGO_PATH");
 										}
 										$strsyntheticimagepath=f_getsyntheticimagepath("network",f_stringtolong($strvalue));
 										if ($strsyntheticimagepath!="") {
@@ -1967,12 +1967,12 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["ITEM_LABEL"])) {
 											$stritemlabel=$rstemprecord["ITEM_LABEL"];
 										} else {
-											$stritemlabel=f_descfromcode("T_WC_WIKIDATA_ITEM_V1","ID_WIKIDATA","LABEL",$strvalue);
+											$stritemlabel=f_t2scardfield("wikidata",$strvalue,"LABEL");
 										}
 										if (isset($rstemprecord["WIKIPEDIA_IMAGE_PATH"])) {
 											$strwikipediapath=$rstemprecord["WIKIPEDIA_IMAGE_PATH"];
 										} else {
-											$strwikipediapath=f_descfromcode("T_WC_WIKIDATA_ITEM_V1","ID_WIKIDATA","WIKIPEDIA_IMAGE_PATH",f_stringtosql($strvalue));
+											$strwikipediapath=f_t2scardfield("wikidata",$strvalue,"WIKIPEDIA_IMAGE_PATH");
 										}
 										if (trim($strwikipediapath)=="") {
 											$strwikipediapath="/images/No_Image_Available.jpg";
@@ -1992,7 +1992,7 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["LIST_NAME"])) {
 											$strlistname=$rstemprecord["LIST_NAME"];
 										} else {
-											$strlistname=f_descfromcode("T_WC_T2S_LIST","ID_T2S_LIST","LIST_NAME",$strvalue);
+											$strlistname=f_t2scardfield("list",$strvalue,"LIST_NAME");
 										}
 										if (isset($rstemprecord["POSTER_PATH"]) && trim($rstemprecord["POSTER_PATH"])!="") {
 											$strimagepath=f_getmovieposterpicture($rstemprecord["POSTER_PATH"],4);
@@ -2024,7 +2024,7 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["COLLECTION_NAME"])) {
 											$strcollectionname=$rstemprecord["COLLECTION_NAME"];
 										} else {
-											$strcollectionname=f_descfromcode("T_WC_T2S_COLLECTION","ID_T2S_COLLECTION","COLLECTION_NAME",$strvalue);
+											$strcollectionname=f_t2scardfield("collection",$strvalue,"COLLECTION_NAME");
 										}
 										if (isset($rstemprecord["POSTER_PATH"]) && trim($rstemprecord["POSTER_PATH"])!="") {
 											$strimagepath=f_getmovieposterpicture($rstemprecord["POSTER_PATH"],4);
@@ -2056,7 +2056,7 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["MOVEMENT_NAME"])) {
 											$strmovementname=$rstemprecord["MOVEMENT_NAME"];
 										} else {
-											$strmovementname=f_descfromcode("T_WC_T2S_MOVEMENT","ID_MOVEMENT","MOVEMENT_NAME",$strvalue);
+											$strmovementname=f_t2scardfield("movement",$strvalue,"MOVEMENT_NAME");
 										}
 										if (isset($rstemprecord["POSTER_PATH"]) && trim($rstemprecord["POSTER_PATH"])!="") {
 											$strimagepath=f_getmovieposterpicture($rstemprecord["POSTER_PATH"],4);
@@ -2088,7 +2088,7 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["GROUP_NAME"])) {
 											$strgroupname=$rstemprecord["GROUP_NAME"];
 										} else {
-											$strgroupname=f_descfromcode("T_WC_T2S_GROUP","ID_GROUP","GROUP_NAME",$strvalue);
+											$strgroupname=f_t2scardfield("group",$strvalue,"GROUP_NAME");
 										}
 										if (isset($rstemprecord["PROFILE_PATH"]) && trim($rstemprecord["PROFILE_PATH"])!="") {
 											$strimagepath=f_getpersonprofilepicture($rstemprecord["PROFILE_PATH"]);
@@ -2117,7 +2117,7 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["GENRE_NAME"])) {
 											$strgenrename=$rstemprecord["GENRE_NAME"];
 										} else {
-											$strgenrename=f_descfromcode("T_WC_TMDB_GENRE","id","name",$strvalue);
+											$strgenrename=f_t2scardfield("genre",$strvalue,"GENRE_NAME");
 										}
 										$strimagepath="/images/No_Image_Available.jpg";
 										$strcardmedia="<div class=\"search-poster-card-media\"><img src=\"".f_htmlattr($strimagepath)."\" alt=\"".f_htmlattr($strgenrename)."\" title=\"".f_htmlattr($strgenrename)."\" /></div>";
@@ -2136,7 +2136,7 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["DEATH_NAME"])) {
 											$strdeathname=$rstemprecord["DEATH_NAME"];
 										} else {
-											$strdeathname=f_descfromcode("T_WC_T2S_DEATH","ID_DEATH","DEATH_NAME",$strvalue);
+											$strdeathname=f_t2scardfield("death",$strvalue,"DEATH_NAME");
 										}
 										if (isset($rstemprecord["PROFILE_PATH"]) && trim($rstemprecord["PROFILE_PATH"])!="") {
 											$strimagepath=f_getpersonprofilepicture($rstemprecord["PROFILE_PATH"]);
@@ -2165,7 +2165,7 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["AWARD_NAME"])) {
 											$strawardname=$rstemprecord["AWARD_NAME"];
 										} else {
-											$strawardname=f_descfromcode("T_WC_T2S_AWARD","ID_AWARD","AWARD_NAME",$strvalue);
+											$strawardname=f_t2scardfield("award",$strvalue,"AWARD_NAME");
 										}
 										if (isset($rstemprecord["POSTER_PATH"]) && trim($rstemprecord["POSTER_PATH"])!="") {
 											$strimagepath=f_getmovieposterpicture($rstemprecord["POSTER_PATH"],4);
@@ -2199,7 +2199,7 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["NOMINATION_NAME"])) {
 											$strnominationname=$rstemprecord["NOMINATION_NAME"];
 										} else {
-											$strnominationname=f_descfromcode("T_WC_T2S_NOMINATION","ID_NOMINATION","NOMINATION_NAME",$strvalue);
+											$strnominationname=f_t2scardfield("nomination",$strvalue,"NOMINATION_NAME");
 										}
 										if (isset($rstemprecord["POSTER_PATH"]) && trim($rstemprecord["POSTER_PATH"])!="") {
 											$strimagepath=f_getmovieposterpicture($rstemprecord["POSTER_PATH"],4);
@@ -2233,7 +2233,7 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["DESCRIPTION"])) {
 											$strtechnicalname=$rstemprecord["DESCRIPTION"];
 										} else {
-											$strtechnicalname=f_descfromcode("T_WC_T2S_TECHNICAL","ID_TECHNICAL","DESCRIPTION",$strvalue);
+											$strtechnicalname=f_t2scardfield("technical",$strvalue,"DESCRIPTION");
 										}
 										if ($struilang!="en" && isset($rstemprecord["DESCRIPTION_FR"]) && trim($rstemprecord["DESCRIPTION_FR"])!="") {
 											$strtechnicalname=$rstemprecord["DESCRIPTION_FR"];
@@ -2267,10 +2267,10 @@ if ($intdbavailable) {
 										}
 										$strreceptionname=isset($rstemprecord["LABEL_NAME"]) ? trim((string)$rstemprecord["LABEL_NAME"]) : "";
 										if ($strreceptionname=="") {
-											$strreceptionname=(string)f_descfromcode("T_WC_T2S_RECEPTION_LABEL","ID_RECEPTION_LABEL","LABEL_NAME",$strvalue);
+											$strreceptionname=(string)f_t2scardfield("reception_label",$strvalue,"LABEL_NAME");
 										}
 										if ($struilang!="en") {
-											$strreceptionnamefr=isset($rstemprecord["LABEL_NAME_FR"]) ? trim((string)$rstemprecord["LABEL_NAME_FR"]) : trim((string)f_descfromcode("T_WC_T2S_RECEPTION_LABEL","ID_RECEPTION_LABEL","LABEL_NAME_FR",$strvalue));
+											$strreceptionnamefr=isset($rstemprecord["LABEL_NAME_FR"]) ? trim((string)$rstemprecord["LABEL_NAME_FR"]) : trim((string)f_t2scardfield("reception_label",$strvalue,"LABEL_NAME"));
 											if ($strreceptionnamefr!="") {
 												$strreceptionname=$strreceptionnamefr;
 											}
@@ -2302,7 +2302,7 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["LOCATION_NAME"])) {
 											$strlocationname=$rstemprecord["LOCATION_NAME"];
 										} else {
-											$strlocationname=f_descfromcode("T_WC_T2S_LOCATION","ID_LOCATION","LOCATION_NAME",$strvalue);
+											$strlocationname=f_t2scardfield("location",$strvalue,"LOCATION_NAME");
 										}
 										if (isset($rstemprecord["POSTER_PATH"]) && trim($rstemprecord["POSTER_PATH"])!="") {
 											$strimagepath=f_getmovieposterpicture($rstemprecord["POSTER_PATH"],4);
@@ -2344,14 +2344,14 @@ if ($intdbavailable) {
 											if (isset($rstemprecord["SOURCE_WORK_NAME_FR"])) {
 												$strsourceworkname=trim((string)$rstemprecord["SOURCE_WORK_NAME_FR"]);
 											} else {
-												$strsourceworkname=trim((string)f_descfromcode("T_WC_T2S_SOURCE_WORK","ID_SOURCE_WORK","SOURCE_WORK_NAME_FR",$lngsourceworkid));
+												$strsourceworkname=trim((string)f_t2scardfield("source_work",$lngsourceworkid,"SOURCE_WORK_NAME"));
 											}
 										}
 										if ($strsourceworkname=="") {
 											if (isset($rstemprecord["SOURCE_WORK_NAME"])) {
 												$strsourceworkname=trim((string)$rstemprecord["SOURCE_WORK_NAME"]);
 											} else {
-												$strsourceworkname=trim((string)f_descfromcode("T_WC_T2S_SOURCE_WORK","ID_SOURCE_WORK","SOURCE_WORK_NAME",$lngsourceworkid));
+												$strsourceworkname=trim((string)f_t2scardfield("source_work",$lngsourceworkid,"SOURCE_WORK_NAME"));
 											}
 										}
 										// L'image d'une oeuvre vient de Wikipedia (process 71), que l'API ne renvoie
@@ -2364,10 +2364,10 @@ if ($intdbavailable) {
 											$strimagepath=$rstemprecord["WIKIPEDIA_IMAGE_PATH"];
 										} else {
 											if ($struilang!="en") {
-												$strimagepath=trim((string)f_descfromcode("T_WC_T2S_SOURCE_WORK","ID_SOURCE_WORK","WIKIPEDIA_MAIN_IMAGE_URL_FR",$lngsourceworkid));
+												$strimagepath=trim((string)f_t2scardfield("source_work",$lngsourceworkid,"WIKIPEDIA_MAIN_IMAGE_URL"));
 											}
 											if ($strimagepath=="") {
-												$strimagepath=trim((string)f_descfromcode("T_WC_T2S_SOURCE_WORK","ID_SOURCE_WORK","WIKIPEDIA_MAIN_IMAGE_URL",$lngsourceworkid));
+												$strimagepath=trim((string)f_t2scardfield("source_work",$lngsourceworkid,"WIKIPEDIA_MAIN_IMAGE_URL"));
 											}
 										}
 										if ($strimagepath=="") {
@@ -2409,15 +2409,15 @@ if ($intdbavailable) {
 										$strimageurl="";
 										if (isset($rstemprecord["ID_PERSON"])) {
 											$strrowurl="person.php?personid=".$rstemprecord["ID_PERSON"];
-											$stralttext=f_descfromcode("T_WC_T2S_PERSON","ID_PERSON","PERSON_NAME",$rstemprecord["ID_PERSON"]);
+											$stralttext=f_t2scardfield("person",$rstemprecord["ID_PERSON"],"PERSON_NAME");
 											$strimageurl=f_getpersonprofilepicture($strimagerawpath,2);
 										} elseif (isset($rstemprecord["ID_MOVIE"])) {
 											$strrowurl="movie.php?movieid=".$rstemprecord["ID_MOVIE"];
-											$stralttext=f_descfromcode("T_WC_T2S_MOVIE","ID_MOVIE","MOVIE_TITLE",$rstemprecord["ID_MOVIE"]);
+											$stralttext=f_t2scardfield("movie",$rstemprecord["ID_MOVIE"],"MOVIE_TITLE");
 											$strimageurl=f_getmovieposterpicture($strimagerawpath,4);
 										} elseif (isset($rstemprecord["ID_SERIE"])) {
 											$strrowurl="serie.php?serieid=".$rstemprecord["ID_SERIE"];
-											$stralttext=f_descfromcode("T_WC_T2S_SERIE","ID_SERIE","SERIE_TITLE",$rstemprecord["ID_SERIE"]);
+											$stralttext=f_t2scardfield("serie",$rstemprecord["ID_SERIE"],"SERIE_TITLE");
 											$strimageurl=f_getmovieposterpicture($strimagerawpath,4);
 										} else {
 											$strimageurl=f_getmovieposterpicture($strimagerawpath,4);
@@ -2445,20 +2445,20 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["ID_PERSON"])) {
 											$lngrecordid=$rstemprecord["ID_PERSON"];
 											$strrowurl="person.php?personid=".$lngrecordid;
-											$stralttext=f_descfromcode("T_WC_T2S_PERSON","ID_PERSON","PERSON_NAME",$lngrecordid);
+											$stralttext=f_t2scardfield("person",$lngrecordid,"PERSON_NAME");
 										}
 										if (isset($rstemprecord["ID_MOVIE"])) {
 											$lngrecordid=$rstemprecord["ID_MOVIE"];
 											$strrowurl="movie.php?movieid=".$lngrecordid;
-											$strmovietitle=f_descfromcode("T_WC_T2S_MOVIE","ID_MOVIE","MOVIE_TITLE",$lngrecordid);
-											$strmoviereleaseyear=f_descfromcode("T_WC_T2S_MOVIE","ID_MOVIE","RELEASE_YEAR",$lngrecordid);
+											$strmovietitle=f_t2scardfield("movie",$lngrecordid,"MOVIE_TITLE");
+											$strmoviereleaseyear=f_t2scardfield("movie",$lngrecordid,"RELEASE_YEAR");
 											$strmoviefulltitle=$strmovietitle." (".$strmoviereleaseyear.")";
 											$stralttext=$strmoviefulltitle;
 											/*
 											if ($intdebug) {
-												echo "<br />f_descfromcode(T_WC_T2S_MOVIE, ID_MOVIE, MOVIE_TITLE, $lngrecordid)";
+												echo "<br />f_t2scardfield(T_WC_T2S_MOVIE, ID_MOVIE, MOVIE_TITLE, $lngrecordid)";
 												echo "<br />-> ".$strmovietitle;
-												echo "<br />f_descfromcode(T_WC_T2S_MOVIE, ID_MOVIE, RELEASE_YEAR, $lngrecordid)";
+												echo "<br />f_t2scardfield(T_WC_T2S_MOVIE, ID_MOVIE, RELEASE_YEAR, $lngrecordid)";
 												echo "<br />-> ".$strmoviereleaseyear;
 												echo "<br />\$strmoviefulltitle = ".$strmoviefulltitle;
 												echo "<br />\$stralttext = ".$stralttext;
@@ -2468,18 +2468,18 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["ID_SERIE"])) {
 											$lngrecordid=$rstemprecord["ID_SERIE"];
 											$strrowurl="serie.php?serieid=".$lngrecordid;
-											$strserietitle=f_descfromcode("T_WC_T2S_SERIE","ID_SERIE","SERIE_TITLE",$lngrecordid);
-											$strseriefirstairyear=f_descfromcode("T_WC_T2S_SERIE","ID_SERIE","FIRST_AIR_YEAR",$lngrecordid);
-											$strserielastairyear=f_descfromcode("T_WC_T2S_SERIE","ID_SERIE","LAST_AIR_YEAR",$lngrecordid);
+											$strserietitle=f_t2scardfield("serie",$lngrecordid,"SERIE_TITLE");
+											$strseriefirstairyear=f_t2scardfield("serie",$lngrecordid,"FIRST_AIR_YEAR");
+											$strserielastairyear=f_t2scardfield("serie",$lngrecordid,"LAST_AIR_YEAR");
 											$strseriefulltitle=$strserietitle." (".$strseriefirstairyear."-".$strserielastairyear.")";
 											$stralttext=$strseriefulltitle;
 											/*
 											if ($intdebug) {
-												echo "<br />f_descfromcode(T_WC_T2S_SERIE, ID_SERIE, SERIE_TITLE, $lngrecordid)";
+												echo "<br />f_t2scardfield(T_WC_T2S_SERIE, ID_SERIE, SERIE_TITLE, $lngrecordid)";
 												echo "<br />-> ".$strserietitle;
-												echo "<br />f_descfromcode(T_WC_T2S_SERIE, ID_SERIE, FIRST_AIR_YEAR, $lngrecordid)";
+												echo "<br />f_t2scardfield(T_WC_T2S_SERIE, ID_SERIE, FIRST_AIR_YEAR, $lngrecordid)";
 												echo "<br />-> ".$strseriefirstairyear;
-												echo "<br />f_descfromcode(T_WC_T2S_SERIE, ID_SERIE, LAST_AIR_YEAR, $lngrecordid)";
+												echo "<br />f_t2scardfield(T_WC_T2S_SERIE, ID_SERIE, LAST_AIR_YEAR, $lngrecordid)";
 												echo "<br />-> ".$strserielastairyear;
 												echo "<br />\$strseriefulltitle = ".$strseriefulltitle;
 											}
@@ -2488,10 +2488,10 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["ID_COMPANY"])) {
 											$lngrecordid=$rstemprecord["ID_COMPANY"];
 											$strrowurl="company.php?companyid=".$lngrecordid;
-											$stralttext=f_descfromcode("T_WC_TMDB_COMPANY","ID_COMPANY","COMPANY_NAME",$lngrecordid);
+											$stralttext=f_t2scardfield("company",$lngrecordid,"COMPANY_NAME");
 											/*
 											if ($intdebug) {
-												echo "<br />f_descfromcode(T_WC_T2S_SERIE, ID_COMPANY, COMPANY_NAME, $lngrecordid)";
+												echo "<br />f_t2scardfield(T_WC_T2S_SERIE, ID_COMPANY, COMPANY_NAME, $lngrecordid)";
 												echo "<br />-> ".$stralttext;
 											}
 											*/
@@ -2499,10 +2499,10 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["ID_NETWORK"])) {
 											$lngrecordid=$rstemprecord["ID_NETWORK"];
 											$strrowurl="network.php?networkid=".$lngrecordid;
-											$stralttext=f_descfromcode("T_WC_T2S_NETWORK","ID_NETWORK","NETWORK_NAME",$lngrecordid);
+											$stralttext=f_t2scardfield("network",$lngrecordid,"NETWORK_NAME");
 											/*
 											if ($intdebug) {
-												echo "<br />f_descfromcode(T_WC_T2S_NETWORK, ID_NETWORK, NETWORK_NAME, $lngrecordid)";
+												echo "<br />f_t2scardfield(T_WC_T2S_NETWORK, ID_NETWORK, NETWORK_NAME, $lngrecordid)";
 												echo "<br />-> ".$stralttext;
 											}
 											*/
@@ -2530,7 +2530,7 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["ID_PERSON"])) {
 											$lngrecordid=$rstemprecord["ID_PERSON"];
 											$strrowurl="person.php?personid=".$lngrecordid;
-											$stralttext=f_descfromcode("T_WC_T2S_PERSON","ID_PERSON","PERSON_NAME",$lngrecordid);
+											$stralttext=f_t2scardfield("person",$lngrecordid,"PERSON_NAME");
 										}
 										if ($lngrecordid>0) {
 											$arrresultkeyvalues[]=$lngrecordid;
@@ -2553,17 +2553,17 @@ if ($intdbavailable) {
 										if (isset($rstemprecord["ID_MOVIE"])) {
 											$lngrecordid=$rstemprecord["ID_MOVIE"];
 											//$strrowurl="movie.php?movieid=".$lngrecordid;
-											$strmovietitle=f_descfromcode("T_WC_T2S_MOVIE","ID_MOVIE","MOVIE_TITLE",$lngrecordid);
-											$strmoviereleaseyear=f_descfromcode("T_WC_T2S_MOVIE","ID_MOVIE","RELEASE_YEAR",$lngrecordid);
+											$strmovietitle=f_t2scardfield("movie",$lngrecordid,"MOVIE_TITLE");
+											$strmoviereleaseyear=f_t2scardfield("movie",$lngrecordid,"RELEASE_YEAR");
 											$strmoviefulltitle=$strmovietitle." (".$strmoviereleaseyear.")";
 											$stralttext=$strmoviefulltitle;
 										}
 										if (isset($rstemprecord["ID_SERIE"])) {
 											$lngrecordid=$rstemprecord["ID_SERIE"];
 											//$strrowurl="serie.php?serieid=".$lngrecordid;
-											$strserietitle=f_descfromcode("T_WC_T2S_SERIE","ID_SERIE","SERIE_TITLE",$lngrecordid);
-											$strseriefirstairyear=f_descfromcode("T_WC_T2S_SERIE","ID_SERIE","FIRST_AIR_YEAR",$lngrecordid);
-											$strserielastairyear=f_descfromcode("T_WC_T2S_SERIE","ID_SERIE","LAST_AIR_YEAR",$lngrecordid);
+											$strserietitle=f_t2scardfield("serie",$lngrecordid,"SERIE_TITLE");
+											$strseriefirstairyear=f_t2scardfield("serie",$lngrecordid,"FIRST_AIR_YEAR");
+											$strserielastairyear=f_t2scardfield("serie",$lngrecordid,"LAST_AIR_YEAR");
 											$strseriefulltitle=$strserietitle." (".$strseriefirstairyear."-".$strserielastairyear.")";
 											$stralttext=$strseriefulltitle;
 										}
@@ -2843,11 +2843,6 @@ if ($intdbavailable) {
 		include(__DIR__."/text2sql-samples.inc.php");
 		f_footerdisplay();
 	}
-} else {
-	//Database is NOT available
-	$strmessage=get_movie_string('lib_db_not_available');
-	f_headerdisplay($strmessage);
-	echo "<h1>".$strmessage."</h1>";
 }
 
 ?>
