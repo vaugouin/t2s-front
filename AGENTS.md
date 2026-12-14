@@ -4,7 +4,7 @@ This file gives an agent the context needed to work on this codebase safely. For
 
 ## Purpose
 
-`t2s-front` is the PHP front-end of a movie, series and person database. It reads a MariaDB database (`T_WC_*` tables) directly and calls a Text2SQL API (`fastapi-text2sql`) for the search page. The same code is served under several URL prefixes, public or private, listed in the configuration. Optional plugins add private features; the repository ships none.
+`t2s-front` is the PHP front-end of a movie, series and person database. It reads its data from a Text2SQL API (`fastapi-text2sql`): every public page sets `$intapionly=true` before it includes `lib/global-light.inc.php`, which then opens no database connection, and reads its request parameters with `f_apirequest*` (the older `f_request2` queries the database). One public page still reads the MariaDB database (`T_WC_*` tables) directly: `character-search.php`, until the API serves a character search on the alias table of the character entity. Private mode keeps the connection on purpose: the plugins read and write the database directly, a choice of the site owner (2026-12-14), since they serve one person; do not move them to the API without being asked. The same code is served under several URL prefixes, public or private, listed in the configuration. Optional plugins add private features; the repository ships none.
 
 The repository is public. The database, its schema files, the crawlers, the API and the server configuration (web server, containers, MariaDB) live elsewhere and are not documented here.
 
