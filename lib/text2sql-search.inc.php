@@ -175,20 +175,12 @@ if (!function_exists('f_t2s_build_aggregate_card')) {
 
 $intrenderset=f_requestisfieldset("render");
 $intapicolorset=f_requestisfieldset("apicolor");
-$inteemodelset=f_requestisfieldset("eemodel");
-$intt2smodelset=f_requestisfieldset("t2smodel");
-$intcomplexmodelset=f_requestisfieldset("complexmodel");
-$intresultentitymodelset=f_requestisfieldset("resultentitymodel");
 if (session_status()===PHP_SESSION_NONE) {
 	session_start();
 }
 $lngcookieexpires=time()+(365*24*60*60);
 $strrender=trim(strtolower(f_t2ssearchrequest("render")));
 $strapicolor=trim(f_t2ssearchrequest("apicolor"));
-$streemodel=trim(f_t2ssearchrequest("eemodel"));
-$strt2smodel=trim(f_t2ssearchrequest("t2smodel"));
-$strcomplexmodel=trim(f_t2ssearchrequest("complexmodel"));
-$strresultentitymodel=trim(f_t2ssearchrequest("resultentitymodel"));
 //The single-value answer task is removed; never sent (an old
 //answermodel cookie is ignored).
 $stranswermodel="";
@@ -217,26 +209,6 @@ if (!$intapicolorset) {
 	}
 }
 
-if (!$inteemodelset) {
-	if (isset($_COOKIE['eemodel'])) {
-		$streemodel=trim($_COOKIE['eemodel']);
-	}
-}
-if (!$intt2smodelset) {
-	if (isset($_COOKIE['t2smodel'])) {
-		$strt2smodel=trim($_COOKIE['t2smodel']);
-	}
-}
-if (!$intcomplexmodelset) {
-	if (isset($_COOKIE['complexmodel'])) {
-		$strcomplexmodel=trim($_COOKIE['complexmodel']);
-	}
-}
-if (!$intresultentitymodelset) {
-	if (isset($_COOKIE['resultentitymodel'])) {
-		$strresultentitymodel=trim($_COOKIE['resultentitymodel']);
-	}
-}
 switch ($strrender) {
 case "card":
 	break;
@@ -255,32 +227,16 @@ default:
 	$strapicolor=$strtext2sqlapicolor;
 	break;
 }
-if (!in_array($streemodel,$arrallowedmodels,true)) {
-	$streemodel="";
-}
-if (!in_array($strt2smodel,$arrallowedmodels,true)) {
-	$strt2smodel="";
-}
-if (!in_array($strcomplexmodel,$arrallowedcomplexmodels,true)) {
-	$strcomplexmodel="";
-}
-//The classifier answers one word out of a short prompt, so it takes the same list as the
-//other two fast tasks.
-if (!in_array($strresultentitymodel,$arrallowedresultentitymodels,true)) {
-	$strresultentitymodel="";
-}
-if ($streemodel=="") {
-	$streemodel=($strapicolor=="Blue"?$strtext2sqlapiblueeellm:$strtext2sqlapigreeneellm);
-}
-if ($strt2smodel=="") {
-	$strt2smodel=($strapicolor=="Blue"?$strtext2sqlapibluet2sllm:$strtext2sqlapigreent2sllm);
-}
-if ($strcomplexmodel=="") {
-	$strcomplexmodel=($strapicolor=="Blue"?$strtext2sqlapibluecomplexllm:$strtext2sqlapigreencomplexllm);
-}
-if ($strresultentitymodel=="") {
-	$strresultentitymodel=($strapicolor=="Blue"?$strtext2sqlapiblueresultentityllm:$strtext2sqlapigreenresultentityllm);
-}
+//The model of every task: the request, else the cookie, checked against GET /models of the API and
+//the keys present (f_text2sqlmodelstate(), global-light.inc.php). "" when the API cannot list its
+//models: nothing is then sent and the API applies its own defaults.
+$arrt2smodelstate=f_text2sqlmodelstate($strapicolor);
+$streemodel=$arrt2smodelstate["models"]["entity_extraction"];
+$strt2smodel=$arrt2smodelstate["models"]["text2sql"];
+$strcomplexmodel=$arrt2smodelstate["models"]["complex"];
+$strresultentitymodel=$arrt2smodelstate["models"]["result_entity"];
+$strvisionmodel=$arrt2smodelstate["models"]["vision"];
+$strembeddingmodel=$arrt2smodelstate["models"]["embeddings"];
 //echo "<br />".$strapicolor;
 if ($intrenderset) {
 	$_SESSION['render']=$strrender;
@@ -288,22 +244,6 @@ if ($intrenderset) {
 if ($intapicolorset) {
 	setcookie("apicolor",$strapicolor,$lngcookieexpires,"/");
 	$_COOKIE['apicolor']=$strapicolor;
-}
-if ($inteemodelset) {
-	setcookie("eemodel",$streemodel,$lngcookieexpires,"/");
-	$_COOKIE['eemodel']=$streemodel;
-}
-if ($intt2smodelset) {
-	setcookie("t2smodel",$strt2smodel,$lngcookieexpires,"/");
-	$_COOKIE['t2smodel']=$strt2smodel;
-}
-if ($intcomplexmodelset) {
-	setcookie("complexmodel",$strcomplexmodel,$lngcookieexpires,"/");
-	$_COOKIE['complexmodel']=$strcomplexmodel;
-}
-if ($intresultentitymodelset) {
-	setcookie("resultentitymodel",$strresultentitymodel,$lngcookieexpires,"/");
-	$_COOKIE['resultentitymodel']=$strresultentitymodel;
 }
 $strrenderalt=($strrender=="grid"?"card":"grid");
 $strapicoloralt=($strapicolor=="Blue"?"Green":"Blue");
@@ -478,15 +418,28 @@ $lngmaxLength=150;
 	//nothing but the hidden imageref would render a page with no result block at all, in silence,
 	//and the arrow fixed just above would look broken. The API validator has accepted a request
 	//that carries an image_ref alone.
-	if (($strsearch!="" || $strquestionhashed!="" || $strimageref!="") && !empty($intbyok) && $stropenaiapikey=="") {
-		//Demo mode without a key: the question would be paid with the visitor's key, and there is
-		//none yet. Ask for it here, and come back to this very search once it is saved.
+	if (($strsearch!="" || $strquestionhashed!="" || $strimageref!="") && !empty($intbyok) && count($arrt2smodelstate["providers"])==0) {
+		//Demo mode without any key: the question would be paid with the visitor's keys, and there
+		//is none yet. Ask for one here (the OpenAI form, with links to the two other providers),
+		//and come back to this very search once it is saved.
 		if (!$intloadmore) {
 			echo f_byokformhtml(f_byokrequestpage(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : ""),get_movie_string('lib_byok_needed'),0);
 		}
+	} elseif (($strsearch!="" || $strquestionhashed!="" || $strimageref!="") && $arrt2smodelstate["embeddingsblocked"]) {
+		//A key, but none that can pay for the embeddings (an Anthropic key alone: Anthropic has no
+		//embeddings model). The API would refuse the question; say why and where to add a key.
+		if (!$intloadmore) {
+			$strt2sreturn=f_byokrequestpage(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : "");
+			echo "<p class=\"t2s-byok-status\" role=\"status\"><strong>".htmlspecialchars(get_movie_string('lib_byok_embeddings_needed'),ENT_QUOTES,'UTF-8')."</strong></p>";
+			echo (!empty($intbyok) ? f_byokkeylinkshtml($strt2sreturn,array("openai","google")) : "");
+		}
 	} elseif ($strsearch!="" || $strquestionhashed!="" || $strimageref!="") {
+		//A stored choice that needs a key no longer present: say which model is used instead.
+		if (!$intloadmore) {
+			echo f_text2sqlfallbackhtml($arrt2smodelstate["fallbacks"]);
+		}
 		//We display the result for the current page
-		$arrtext2sql=f_movietext2sqlsearch($strsearch,$strquestionhashed,$lngpage,$streemodel,$strt2smodel,$strcomplexmodel,$strresultentitymodel,$stranswermodel,$strimageref);
+		$arrtext2sql=f_movietext2sqlsearch($strsearch,$strquestionhashed,$lngpage,$streemodel,$strt2smodel,$strcomplexmodel,$strresultentitymodel,$stranswermodel,$strimageref,$strvisionmodel,$strembeddingmodel);
 		$jsontext2sql=json_decode($arrtext2sql,true);
 		if ($intdebug) {
 			echo "<br />";
@@ -519,12 +472,28 @@ $lngmaxLength=150;
 				"timeout" => (string)get_movie_string('lib_t2s_error_timeout')
 			)
 		);
+		//A key the chosen models need did not come (401 of the API): name the provider, and in the
+		//demo mode link to its key page.
+		$strt2skeyerrorlinks="";
+		$arrt2skeyerror=f_mcmissingproviders($jsontext2sql);
+		if (count($arrt2skeyerror["missing"])>0) {
+			$arrt2smissingnames=array();
+			$arrt2sallproviders=f_mcproviders();
+			foreach ($arrt2skeyerror["missing"] as $strt2smissing) {
+				$arrt2smissingnames[]=$arrt2sallproviders[$strt2smissing]["name"];
+			}
+			$strt2svisitorerror=($arrt2skeyerror["embeddings"] ? get_movie_string('lib_byok_embeddings_needed') : sprintf(get_movie_string('lib_byok_missing_provider'),implode(", ",$arrt2smissingnames)));
+			if (!empty($intbyok)) {
+				$strt2skeyerrorlinks=f_byokkeylinkshtml(f_byokrequestpage(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : ""),($arrt2skeyerror["embeddings"] ? array("openai","google") : $arrt2skeyerror["missing"]));
+			}
+		}
 		if (!$intloadmore) {
 			if ($strt2svisitorerror!="") {
 				//In place of the answer, not under it: on a query that was refused or interrupted,
 				//the answer was written before and announces rows that never came.
 				echo "<br /><a name=\"answer\"></a>";
 				echo f_htmlspecialchars($strt2svisitorerror);
+				echo $strt2skeyerrorlinks;
 			} elseif ($stranswer!="") {
 				echo "<br /><a name=\"answer\"></a>";
 				//echo get_movie_string('lib_t2s_answer');

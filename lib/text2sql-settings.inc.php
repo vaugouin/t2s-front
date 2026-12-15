@@ -9,10 +9,6 @@ include_once(__DIR__."/watch-country.inc.php");
 include_once(__DIR__."/api-work-blocks.inc.php");
 
 $intapicolorset=f_requestisfieldset("apicolor");
-$inteemodelset=f_requestisfieldset("eemodel");
-$intt2smodelset=f_requestisfieldset("t2smodel");
-$intcomplexmodelset=f_requestisfieldset("complexmodel");
-$intresultentitymodelset=f_requestisfieldset("resultentitymodel");
 
 $lngcookieexpires=time()+(365*24*60*60);
 //The countries come from the API, like on the movie, series and provider pages, and the
@@ -22,40 +18,12 @@ $arrwatchcountryoptions=f_apiwatchcountryoptions($struilang);
 $strwatchcountry=f_apiwatchcountryresolve($arrwatchcountryoptions);
 
 $strapicolor=trim(f_apirequeststring("apicolor",200));
-$streemodel=trim(f_apirequeststring("eemodel",200));
-$strt2smodel=trim(f_apirequeststring("t2smodel",200));
-$strcomplexmodel=trim(f_apirequeststring("complexmodel",200));
-$strresultentitymodel=trim(f_apirequeststring("resultentitymodel",200));
-//The single-value answer task is removed; never sent (an old
-//answermodel cookie is ignored).
-$stranswermodel="";
 
 if (!$intapicolorset) {
 	if (isset($_COOKIE['apicolor'])) {
 		$strapicolor=trim($_COOKIE['apicolor']);
 	}
 }
-if (!$inteemodelset) {
-	if (isset($_COOKIE['eemodel'])) {
-		$streemodel=trim($_COOKIE['eemodel']);
-	}
-}
-if (!$intt2smodelset) {
-	if (isset($_COOKIE['t2smodel'])) {
-		$strt2smodel=trim($_COOKIE['t2smodel']);
-	}
-}
-if (!$intcomplexmodelset) {
-	if (isset($_COOKIE['complexmodel'])) {
-		$strcomplexmodel=trim($_COOKIE['complexmodel']);
-	}
-}
-if (!$intresultentitymodelset) {
-	if (isset($_COOKIE['resultentitymodel'])) {
-		$strresultentitymodel=trim($_COOKIE['resultentitymodel']);
-	}
-}
-
 switch ($strapicolor) {
 case "Blue":
 	break;
@@ -65,60 +33,16 @@ default:
 	$strapicolor=$strtext2sqlapicolor;
 	break;
 }
-if (!in_array($streemodel,$arrallowedmodels,true)) {
-	$streemodel="";
-}
-if (!in_array($strt2smodel,$arrallowedmodels,true)) {
-	$strt2smodel="";
-}
-if (!in_array($strcomplexmodel,$arrallowedcomplexmodels,true)) {
-	$strcomplexmodel="";
-}
-if (!in_array($strresultentitymodel,$arrallowedresultentitymodels,true)) {
-	$strresultentitymodel="";
-}
-//The model each task uses when nothing is chosen: the one the API colour's .env names. The page
-//marks it "(default)" so a visitor can see what a reset would give back.
-$strdefaulteemodel=($strapicolor=="Blue"?$strtext2sqlapiblueeellm:$strtext2sqlapigreeneellm);
-$strdefaultt2smodel=($strapicolor=="Blue"?$strtext2sqlapibluet2sllm:$strtext2sqlapigreent2sllm);
-$strdefaultcomplexmodel=($strapicolor=="Blue"?$strtext2sqlapibluecomplexllm:$strtext2sqlapigreencomplexllm);
-$strdefaultresultentitymodel=($strapicolor=="Blue"?$strtext2sqlapiblueresultentityllm:$strtext2sqlapigreenresultentityllm);
+//The model of every task, read and saved exactly as the search reads it (f_text2sqlmodelstate(),
+//global-light.inc.php): the lists come from GET /models of the API, filtered by the keys present.
+$arrt2smodelstate=f_text2sqlmodelstate($strapicolor);
 $strdefaulttag=" <em style=\"opacity:0.7;\">(".get_movie_string('lib_settings_default').")</em>";
-if ($streemodel=="") {
-	$streemodel=($strapicolor=="Blue"?$strtext2sqlapiblueeellm:$strtext2sqlapigreeneellm);
-}
-if ($strt2smodel=="") {
-	$strt2smodel=($strapicolor=="Blue"?$strtext2sqlapibluet2sllm:$strtext2sqlapigreent2sllm);
-}
-if ($strcomplexmodel=="") {
-	$strcomplexmodel=($strapicolor=="Blue"?$strtext2sqlapibluecomplexllm:$strtext2sqlapigreencomplexllm);
-}
-if ($strresultentitymodel=="") {
-	$strresultentitymodel=($strapicolor=="Blue"?$strtext2sqlapiblueresultentityllm:$strtext2sqlapigreenresultentityllm);
-}
-
 if ($intapicolorset) {
 	//An instance picked by name (private mode) reached this page rewritten to the Green slot by
 	//global-light.inc.php; the cookie keeps the name, or the next page would call the Green slot.
 	$strapicolorcookie=($strtext2sqlapiinstancechosen!="" ? "instance-".$strtext2sqlapiinstancechosen : $strapicolor);
 	setcookie("apicolor",$strapicolorcookie,$lngcookieexpires,"/");
 	$_COOKIE['apicolor']=$strapicolorcookie;
-}
-if ($inteemodelset) {
-	setcookie("eemodel",$streemodel,$lngcookieexpires,"/");
-	$_COOKIE['eemodel']=$streemodel;
-}
-if ($intt2smodelset) {
-	setcookie("t2smodel",$strt2smodel,$lngcookieexpires,"/");
-	$_COOKIE['t2smodel']=$strt2smodel;
-}
-if ($intresultentitymodelset) {
-	setcookie("resultentitymodel",$strresultentitymodel,$lngcookieexpires,"/");
-	$_COOKIE['resultentitymodel']=$strresultentitymodel;
-}
-if ($intcomplexmodelset) {
-	setcookie("complexmodel",$strcomplexmodel,$lngcookieexpires,"/");
-	$_COOKIE['complexmodel']=$strcomplexmodel;
 }
 //Speed per task: one radio group per task, normal, fast or ultrafast. Kept in the two cookies the
 //search reads (fasttasks, ultrafasttasks), a task sitting in one of them at most. The hidden
@@ -180,8 +104,7 @@ if ($strreturnurl=="") {
 		"gpt-6.1-terra"=>"🌍",
 		"gpt-6.2-astra"=>"🌟",
 		"gpt-6-luna"=>"🌕",
-		"gpt-6-luna-decisions"=>"🎯",
-		"claude-opus-5-5"=>"🟧"
+		"gpt-6-luna-decisions"=>"🎯"
 	);
 
 	echo "<form method=\"GET\" style=\"margin-top:8px;\">";
@@ -262,44 +185,60 @@ if ($strreturnurl=="") {
 		echo "</label>";
 	}
 
-	echo "<div style=\"margin-top:10px;\"><strong>".get_movie_string('lib_settings_eemodel')."</strong></div>";
-	foreach ($arrallowedmodels as $strmodel) {
-		$intchecked=($streemodel===$strmodel);
-		$intdefault=($strdefaulteemodel===$strmodel);
-		echo "<label style=\"display:block; margin:4px 0;\">";
-		echo "<input type=\"radio\" name=\"eemodel\" value=\"".htmlspecialchars($strmodel,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')."\"".($intchecked?" checked":"")."> ";
-		echo (isset($arrmodelemojis[$strmodel])?$arrmodelemojis[$strmodel]." ":"").htmlspecialchars($strmodel,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').($intdefault?$strdefaulttag:"");
-		echo "</label>";
+	//The keys of the demo mode: which are stored, and where to add, change or forget each one.
+	//The models below are those of the providers with a key.
+	if (!empty($intbyok)) {
+		echo "<div style=\"margin-top:10px;\"><strong>".get_movie_string('lib_settings_keys')."</strong></div>";
+		foreach (f_mcproviders() as $strprovider=>$arrprovider) {
+			$intstored=in_array($strprovider,$arrt2smodelstate["providers"],true);
+			echo "<div style=\"margin:4px 0;\">".htmlspecialchars($arrprovider["name"],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').": ";
+			echo "<em>".get_movie_string($intstored ? 'lib_settings_key_stored' : 'lib_settings_key_none')."</em> ";
+			echo "<a href=\"".f_htmlattr($arrprovider["page"]."?return=".rawurlencode("text2sql-settings.php"))."\">".get_movie_string($intstored ? 'lib_settings_key_change' : 'lib_settings_key_add')."</a>";
+			echo "</div>";
+		}
 	}
 
-	echo "<div style=\"margin-top:10px;\"><strong>".get_movie_string('lib_settings_t2smodel')."</strong></div>";
-	foreach ($arrallowedmodels as $strmodel) {
-		$intchecked=($strt2smodel===$strmodel);
-		$intdefault=($strdefaultt2smodel===$strmodel);
-		echo "<label style=\"display:block; margin:4px 0;\">";
-		echo "<input type=\"radio\" name=\"t2smodel\" value=\"".htmlspecialchars($strmodel,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')."\"".($intchecked?" checked":"")."> ";
-		echo (isset($arrmodelemojis[$strmodel])?$arrmodelemojis[$strmodel]." ":"").htmlspecialchars($strmodel,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').($intdefault?$strdefaulttag:"");
-		echo "</label>";
-	}
-
-	echo "<div style=\"margin-top:10px;\"><strong>".get_movie_string('lib_settings_complexmodel')."</strong></div>";
-	foreach ($arrallowedcomplexmodels as $strmodel) {
-		$intchecked=($strcomplexmodel===$strmodel);
-		$intdefault=($strdefaultcomplexmodel===$strmodel);
-		echo "<label style=\"display:block; margin:4px 0;\">";
-		echo "<input type=\"radio\" name=\"complexmodel\" value=\"".htmlspecialchars($strmodel,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')."\"".($intchecked?" checked":"")."> ";
-		echo (isset($arrmodelemojis[$strmodel])?$arrmodelemojis[$strmodel]." ":"").htmlspecialchars($strmodel,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').($intdefault?$strdefaulttag:"");
-		echo "</label>";
-	}
-
-	echo "<div style=\"margin-top:10px;\"><strong>".get_movie_string('lib_settings_resultentitymodel')."</strong></div>";
-	foreach ($arrallowedresultentitymodels as $strmodel) {
-		$intchecked=($strresultentitymodel===$strmodel);
-		$intdefault=($strdefaultresultentitymodel===$strmodel);
-		echo "<label style=\"display:block; margin:4px 0;\">";
-		echo "<input type=\"radio\" name=\"resultentitymodel\" value=\"".htmlspecialchars($strmodel,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')."\"".($intchecked?" checked":"")."> ";
-		echo (isset($arrmodelemojis[$strmodel])?$arrmodelemojis[$strmodel]." ":"").htmlspecialchars($strmodel,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').($intdefault?$strdefaulttag:"");
-		echo "</label>";
+	$arrmodeltasks=array(
+		"entity_extraction"=>'lib_settings_eemodel',
+		"text2sql"=>'lib_settings_t2smodel',
+		"complex"=>'lib_settings_complexmodel',
+		"result_entity"=>'lib_settings_resultentitymodel',
+		"vision"=>'lib_settings_visionmodel',
+		"embeddings"=>'lib_settings_embeddingmodel'
+	);
+	$arrmodeltaskcookies=f_mctasks();
+	$arrproviderinfo=f_mcproviders();
+	if (!f_mcvalid($arrt2smodelstate["catalogue"])) {
+		echo "<p style=\"margin-top:10px;\"><em>".get_movie_string('lib_settings_models_unavailable')."</em></p>";
+	} elseif (count($arrt2smodelstate["providers"])==0) {
+		echo "<p style=\"margin-top:10px;\"><em>".get_movie_string('lib_settings_models_need_key')."</em></p>";
+	} else {
+		echo f_text2sqlfallbackhtml($arrt2smodelstate["fallbacks"]);
+		foreach ($arrmodeltasks as $strtask=>$strlabelkey) {
+			echo "<div style=\"margin-top:10px;\"><strong>".get_movie_string($strlabelkey)."</strong></div>";
+			$arrgroups=f_mctaskmodels($arrt2smodelstate["catalogue"],$strtask,$arrt2smodelstate["providers"]);
+			if (count($arrgroups)==0) {
+				//The embeddings with an Anthropic key alone: nothing to pick, and no search possible
+				//until an OpenAI or a Google key is added.
+				echo "<p class=\"t2s-byok-status\" role=\"status\"><strong>".htmlspecialchars(get_movie_string('lib_byok_embeddings_needed'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')."</strong></p>";
+				echo (!empty($intbyok) ? f_byokkeylinkshtml("text2sql-settings.php",array("openai","google")) : "");
+				continue;
+			}
+			$strcookie=$arrmodeltaskcookies[$strtask];
+			foreach ($arrgroups as $strprovider=>$arrmodels) {
+				$strproviderdefault=f_mcproviderdefault($arrt2smodelstate["catalogue"],$strtask,$strprovider);
+				if (count($arrgroups)>1) {
+					echo "<div style=\"margin:6px 0 2px 0; opacity:0.8;\">".htmlspecialchars($arrproviderinfo[$strprovider]["name"],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')."</div>";
+				}
+				foreach ($arrmodels as $strmodel) {
+					$intchecked=($arrt2smodelstate["models"][$strtask]===$strmodel);
+					echo "<label style=\"display:block; margin:4px 0;\">";
+					echo "<input type=\"radio\" name=\"".$strcookie."\" value=\"".htmlspecialchars($strmodel,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')."\"".($intchecked?" checked":"")."> ";
+					echo (isset($arrmodelemojis[$strmodel])?$arrmodelemojis[$strmodel]." ":"").htmlspecialchars($strmodel,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').($strproviderdefault===$strmodel?$strdefaulttag:"");
+					echo "</label>";
+				}
+			}
+		}
 	}
 
 	//Speed per task: three states, so radio buttons. Ultrafast wins over Fast in the API, and it

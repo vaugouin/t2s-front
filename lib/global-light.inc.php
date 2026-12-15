@@ -57,70 +57,10 @@ $strtext2sqlapicolor="Blue";
 $strtext2sqlapiblueversion="1.1.20";
 $strtext2sqlapigreenversion="1.1.19";
 
-//2026-10-03: entity extraction and text-to-SQL move to gpt-6-sol, like the API
-//defaults, so a web search and a voice search answer with the same models. The decision was
-//taken before a rerun of the evaluation and without a Sol bench of entity extraction.
-//A visitor who saved a model in the settings keeps it (eemodel / t2smodel cookies).
-$strtext2sqlapiblueeellm="gpt-6-sol";
-$strtext2sqlapigreeneellm="gpt-6-sol";
-//2026-11-10: text-to-SQL moves to gpt-6.1-terra, like the API
-//default. Campaign of 2026-11-09 on 1.1.20: as accurate as gpt-6-sol on 1,069 questions in EN
-//and FR, about a third of the cost per call. Entity extraction stays on gpt-6-sol until its bench.
-//Reverted the same day, like the API: at the standard tier Terra wrote SQL slower than
-//Sol (4.14 s against 2.88 s median), too much for the voice path.
-$strtext2sqlapibluet2sllm="gpt-6-sol";
-$strtext2sqlapigreent2sllm="gpt-6-sol";
-//2026-10-17: entity identification moves to gpt-6.1-sol, like the API default. On the
-//escalated subset it beat gpt-4o (28 against 24 EN, 38 against 31 FR) and gpt-6-sol, about 2 s
-//slower on that step. A visitor who saved a model in the settings keeps it (complexmodel cookie).
-//2026-11-25: gpt-6.2-sol, like the API default. On the escalated subset (API 1.1.20) it fixed 7
-//questions gpt-6.1-sol missed and lost 1, about 3 s on that step. gpt-6.2-astra did barely better
-//(+9/-1) at about 3.6 times the cost, so it stays a choice, not the default.
-$strtext2sqlapibluecomplexllm="gpt-6.2-sol";
-$strtext2sqlapigreencomplexllm="gpt-6.2-sol";
-//The API exposes five LLM tasks, not three. The answer-entity
-//classifier fires on 99.9% of requests and had no selector at all until then; the
-//single-value answerer used to borrow the entity identification one.
-//2026-09-29: the classifier moves to gpt-6-luna, like the API default. Benched
-//against gpt-4o on EN and FR, no more decidable errors beyond its noise floor, ~$0.06 per
-//1,000 calls against $1.46, and its latency no longer reaches the response.
-$strtext2sqlapiblueresultentityllm="gpt-6-luna";
-$strtext2sqlapigreenresultentityllm="gpt-6-luna";
-//2026-10-15: the single-value answer task is removed from the API, so
-//nothing is sent for it any more and its settings radio group is gone.
-
-//The whole GPT-6 family is selectable for every task: sol (the strong one), astra (a reasoning
-//model, the API's vision default until 2026-11-23, gpt-6.2-sol since) and luna (the cheap one). The API passes any model name
-//through, so these two lists are the only gate.
-//2026-10-17: gpt-4o, gpt-4.1 and gpt-4.1-mini leave both lists, OpenAI retires them
-//on 2027-01-14. A saved cookie naming one of them no longer validates and falls back to the default.
-//GPT-6.1 Terra (2026-10-28): gpt-6.1-terra, released 2026-10-26 between Luna and Sol at half Sol's
-//price, joins every task as a candidate (entity extraction and text-to-SQL first). It keeps the
-//`none` effort and falls into the API's gpt-6 effort family, so it needs no API change.
-//2026-10-28: OpenAI models only for every task; claude-sonnet-4-6,
-//claude-haiku-4-5-20251001, gemini-2.5-flash, gemma-4 and gemma-4-google leave the list.
-//The one exception is claude-opus-5-5, the only Claude model an evaluation campaign has run on
-//(1.1.19, EN and FR, entity extraction and text-to-SQL): it stays selectable for those two tasks,
-//and this list also feeds the eval graph's filters (t2sevalexecgraph.inc.php).
-//2026-11-17: gpt-6.2-sol and gpt-6.2-astra join every list, for the comparison with the 6.1 line.
-//2026-11-26: gpt-6.1-sol and gpt-6-astra leave every list, each replaced by its 6.2 successor
-//(gpt-6.2-sol fixed 7 escalated questions gpt-6.1-sol missed and lost 1). A saved cookie naming
-//one of them no longer validates and falls back to the default.
-$arrallowedmodels=array("gpt-6-sol","gpt-6.2-sol","gpt-6.1-terra","gpt-6.2-astra","gpt-6-luna","claude-opus-5-5");
-//2026-10-28: the answer-entity classifier can also pick OpenAI's Decisions
-//API (gpt-6-luna in closed-choice mode, POST /v1/decisions). An API that predates this name
-//returns nothing from the classifier and keeps the text-to-SQL step's own result_entity.
-//2026-10-28: the classifier and entity identification offer OpenAI models only; the
-//Claude, Gemini, Gemma, o1 and o3 entries leave these two lists. A saved cookie naming one of
-//them no longer validates and falls back to the default.
-$arrallowedresultentitymodels=array("gpt-6-sol","gpt-6.2-sol","gpt-6.1-terra","gpt-6.2-astra","gpt-6-luna","gpt-6-luna-decisions");
-$arrallowedcomplexmodels=array(
-	"gpt-6-sol",
-	"gpt-6.2-sol",
-	"gpt-6.1-terra",
-	"gpt-6.2-astra",
-	"gpt-6-luna"
-);
+//The models of each task are no longer listed here. Since 2026-12-15 the settings and the search
+//read them from GET /models of the API (f_text2sqlmodelcatalogue(), lib/model-catalogue.inc.php):
+//the models per provider and each provider's default, filtered by the keys present. A choice saved
+//in a cookie that the API no longer lists falls back to the default of an available provider.
 //2026-10-28: OpenAI Fast mode per task, ticked in the settings and kept in
 //the `fasttasks` cookie (comma-separated keys below). Faster, steadier generation for about twice
 //the price, GPT-6 models only. Sent only when ticked, so an API that predates the four fields
@@ -202,6 +142,11 @@ $strtext2sqlapikeyvalue=env('TEXT2SQL_API_KEY_VALUE', isset($strtext2sqlapikeyva
 //The Text2SQL API holds no OpenAI key: each client sends its own in the X-OpenAI-Key header, and
 //the API pays every model call of the request with it. Server-side only, never sent to the page.
 $stropenaiapikey=env('OPENAI_API_KEY', isset($stropenaiapikey) ? $stropenaiapikey : '');
+//The Google (Gemini) and Anthropic (Claude) keys of the site, same rule: the API pays those two
+//providers with the request's key only. Used in private mode only (see $arrt2skeys below): a public
+//visitor never runs Gemini or Claude on the site's account.
+$strgoogleapikey=env('GOOGLE_API_KEY', '');
+$stranthropicapikey=env('ANTHROPIC_API_KEY', '');
 $strtmdbapidomainurl="https://api.themoviedb.org";
 $strlanguagecountry="en-US";
 $strlanguage="en";
@@ -3914,7 +3859,113 @@ function f_seriesimilarities($lngserieid) {
 }
 
 
-function f_movietext2sqlsearch($strsearch, $strquestionhashed="", $lngpage=1, $streemodel="", $strt2smodel="", $strcomplexmodel="", $strresultentitymodel="", $stranswermodel="", $strimageref="") {
+function f_text2sqlmodelcatalogue($strcolor) {
+	//Purpose: GET /models of one API slot: the models of each task per provider, and the defaults
+	//Params:	$strcolor: "Blue" or "Green"
+	//Returns: the decoded catalogue, from this request's memo, else the five-minute file cache, else
+	//			the API; array() when the API cannot say (an instance that predates the endpoint
+	//			answers 404): the pages then send no model and only the OpenAI key, as before.
+	global $strtext2sqlapibluedomainurl;
+	global $strtext2sqlapigreendomainurl;
+	global $strtext2sqlapikeyname;
+	global $strtext2sqlapikeyvalue;
+	static $arrmemo=array();
+
+	$strcolor=($strcolor=="Blue" ? "Blue" : "Green");
+	if (isset($arrmemo[$strcolor])) {
+		return $arrmemo[$strcolor];
+	}
+	$strbaseurl=($strcolor=="Blue" ? $strtext2sqlapibluedomainurl : $strtext2sqlapigreendomainurl);
+	$strcachefile=f_mccachefile($strcolor,$strbaseurl);
+	$arrcatalogue=f_mccacheread($strcachefile,time());
+	if (count($arrcatalogue)==0 && $strbaseurl!="" && function_exists('curl_init')) {
+		$curl=curl_init();
+		curl_setopt_array($curl, array(
+			CURLOPT_URL => rtrim($strbaseurl,"/")."/models",
+			CURLOPT_RETURNTRANSFER => true,
+			CURLOPT_ENCODING => '',
+			//Short, like the version call: the search page reads it on every load.
+			CURLOPT_CONNECTTIMEOUT => 2,
+			CURLOPT_TIMEOUT => 4,
+			CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+			CURLOPT_HTTPGET => true,
+			CURLOPT_HTTPHEADER => array($strtext2sqlapikeyname.": ".$strtext2sqlapikeyvalue),
+		));
+		$response=curl_exec($curl);
+		$inthttpcode=f_stringtolong(curl_getinfo($curl,CURLINFO_HTTP_CODE));
+		curl_close($curl);
+		if ($inthttpcode==200) {
+			$arrdecoded=json_decode((string)$response,true);
+			if (f_mcvalid($arrdecoded)) {
+				$arrcatalogue=$arrdecoded;
+				f_mccachewrite($strcachefile,$arrcatalogue);
+			}
+		}
+	}
+	$arrmemo[$strcolor]=$arrcatalogue;
+	return $arrcatalogue;
+}
+
+function f_text2sqlmodelstate($strcolor) {
+	//Purpose: The model of every task for this request, read the same way by the search and the
+	//			settings: the request parameter, else the cookie, checked against GET /models and the
+	//			keys present. A parameter present in the request is also saved in its cookie (one
+	//			year). A stored choice that needs a key no longer present is kept in its cookie, so
+	//			that it comes back with the key, and replaced for this request.
+	//Params:	$strcolor: "Blue" or "Green"
+	//Returns: array("catalogue", "providers" (with a key), "models" (task => model, "" for none),
+	//			"chosen" (task => stored or requested choice), "fallbacks" (f_mcresolve()),
+	//			"embeddingsblocked" (a key, but none for the embeddings))
+	global $arrt2skeys;
+	$arrcatalogue=f_text2sqlmodelcatalogue($strcolor);
+	$arrproviders=f_mckeyproviders($arrt2skeys);
+	$arrchosen=array();
+	$lngcookieexpires=time()+(365*24*60*60);
+	foreach (f_mctasks() as $strtask=>$strcookie) {
+		if (f_requestisfieldset($strcookie)) {
+			$arrchosen[$strtask]=trim(f_apirequeststring($strcookie,200));
+		} else {
+			$arrchosen[$strtask]=isset($_COOKIE[$strcookie]) ? trim((string)$_COOKIE[$strcookie]) : "";
+		}
+	}
+	if (!f_mcvalid($arrcatalogue)) {
+		$arrmodels=array();
+		foreach (array_keys(f_mctasks()) as $strtask) {
+			$arrmodels[$strtask]="";
+		}
+		return array("catalogue"=>array(),"providers"=>$arrproviders,"models"=>$arrmodels,"chosen"=>$arrchosen,"fallbacks"=>array(),"embeddingsblocked"=>false);
+	}
+	$arrresolved=f_mcresolve($arrcatalogue,$arrchosen,$arrproviders);
+	foreach (f_mctasks() as $strtask=>$strcookie) {
+		if (f_requestisfieldset($strcookie) && $arrresolved["models"][$strtask]!="" && $arrresolved["models"][$strtask]===$arrchosen[$strtask]) {
+			setcookie($strcookie,$arrchosen[$strtask],$lngcookieexpires,"/");
+			$_COOKIE[$strcookie]=$arrchosen[$strtask];
+		}
+	}
+	return array(
+		"catalogue"=>$arrcatalogue,
+		"providers"=>$arrproviders,
+		"models"=>$arrresolved["models"],
+		"chosen"=>$arrchosen,
+		"fallbacks"=>$arrresolved["fallbacks"],
+		"embeddingsblocked"=>f_mcembeddingsblocked($arrcatalogue,$arrproviders)
+	);
+}
+
+function f_text2sqlfallbackhtml($arrfallbacks) {
+	//Purpose: One line per stored choice that needs a key no longer present, saying what is used instead
+	//Returns: HTML, "" when there is none
+	$arrproviders=f_mcproviders();
+	$strhtml="";
+	foreach ((array)$arrfallbacks as $arrfallback) {
+		$strprovidername=isset($arrproviders[$arrfallback["provider"]]) ? $arrproviders[$arrfallback["provider"]]["name"] : $arrfallback["provider"];
+		$strused=($arrfallback["used"]!="" ? $arrfallback["used"] : get_movie_string('lib_settings_none'));
+		$strhtml.="<p class=\"t2s-model-fallback\" role=\"status\">".htmlspecialchars(sprintf(get_movie_string('lib_settings_fallback'),$arrfallback["chosen"],$strprovidername,$strused),ENT_QUOTES,'UTF-8')."</p>";
+	}
+	return $strhtml;
+}
+
+function f_movietext2sqlsearch($strsearch, $strquestionhashed="", $lngpage=1, $streemodel="", $strt2smodel="", $strcomplexmodel="", $strresultentitymodel="", $stranswermodel="", $strimageref="", $strvisionmodel="", $strembeddingmodel="") {
 	global $intdebug;
 	global $strapicolor;
 	global $struilang;
@@ -3924,6 +3975,7 @@ function f_movietext2sqlsearch($strsearch, $strquestionhashed="", $lngpage=1, $s
 	global $strtext2sqlapikeyname;
 	global $strtext2sqlapikeyvalue;
 	global $stropenaiapikey;
+	global $arrt2skeys;
 	global $intretrievefromcache;
 	global $intstoretocache;
 	
@@ -3984,6 +4036,22 @@ function f_movietext2sqlsearch($strsearch, $strquestionhashed="", $lngpage=1, $s
 	if ($strimageref!="") {
 		$payload["image_ref"]=$strimageref;
 	}
+	//The vision model only goes with an image: without one, its provider's key is not needed.
+	if ($strimageref!="" && $strvisionmodel!="") {
+		$payload["llm_model_vision"]=$strvisionmodel;
+	}
+	if ($strembeddingmodel!="") {
+		$payload["embedding_model"]=$strembeddingmodel;
+	}
+	//The key of each provider the models of this call need, and no other. With no model at all
+	//(an API that predates GET /models), the OpenAI key alone, as before: the API's defaults are
+	//OpenAI's when that key comes.
+	$arrsentmodels=array($streemodel,$strt2smodel,$strcomplexmodel,$strresultentitymodel,$strembeddingmodel,($strimageref!="" ? $strvisionmodel : ""));
+	if (implode("",$arrsentmodels)!="") {
+		$arrkeyheaders=f_mckeyheaders($arrsentmodels,$arrt2skeys);
+	} else {
+		$arrkeyheaders=($stropenaiapikey!=="" ? array("X-OpenAI-Key: ".$stropenaiapikey) : array());
+	}
 	//echo "<br />Payload for Text2SQL API: <br />";
 	//print_r($payload);
 	
@@ -4015,7 +4083,7 @@ function f_movietext2sqlsearch($strsearch, $strquestionhashed="", $lngpage=1, $s
 			$strtext2sqlapikeyname.": ".$strtext2sqlapikeyvalue,
 			"Content-Type: application/json",
 			"Content-Length: " . strlen($json_payload)
-		), $stropenaiapikey !== "" ? array("X-OpenAI-Key: ".$stropenaiapikey) : array()),
+		), $arrkeyheaders),
 		CURLOPT_HEADERFUNCTION => function($curl,$strheader) use (&$arrresponseheaders) {
 			$lngheaderlen=strlen($strheader);
 			$strheadertrim=trim($strheader);
@@ -4500,8 +4568,10 @@ function f_headerdisplay($strtitle="",$strh1extra="",$arrsocial=array(),$strhead
 	echo f_pluginhtml("menu.items");
 	echo "<a href=\"text2sql-settings.php\">".get_movie_string('lib_text2sql_settings_short')."</a>";
 	if (!empty($intbyok)) {
-		//Demo mode: where the visitor enters, changes or forgets their own OpenAI key
-		echo "<a href=\"openai-key.php?return=".rawurlencode(f_byokrequestpage(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : ""))."\">".get_movie_string('lib_byok_menu')."</a>";
+		//Demo mode: where the visitor enters, changes or forgets each of their own keys
+		foreach (f_mcproviders() as $strmenuprovider=>$arrmenuprovider) {
+			echo "<a href=\"".$arrmenuprovider["page"]."?return=".rawurlencode(f_byokrequestpage(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : ""))."\">".htmlspecialchars(f_byokstring('lib_byok_menu',$strmenuprovider),ENT_QUOTES,'UTF-8')."</a>";
+		}
 	}
 	echo "<a href=\"about.php\">".get_movie_string('lib_about')."</a>";
 	echo "</nav>";
@@ -4603,19 +4673,24 @@ $struilang=$arrprefixstate["lang"];
 //Empty when the map offers no public prefix in another language: the footer then shows no switch
 $struilangalt=$arrprefixstate["langalt"];
 $struilangalturl=$arrprefixstate["langalturl"];
-//Demo mode (prefix flagged byok, lib/byok.inc.php): the visitor's own OpenAI key, read from its
-//HttpOnly cookie, replaces the site's key, which is never used under such a prefix, not even
-//when the visitor has none: the search page then asks for one instead of calling the API.
+//The keys sent to the API, per provider ($arrt2skeys), decided by the mode:
+//- demo mode (prefix flagged byok, lib/byok.inc.php): the visitor's own keys, read from their
+//  HttpOnly cookies. The site's keys are never used under such a prefix, not even when the visitor
+//  has none: the search page then asks for one instead of calling the API.
+//- private mode: the site's keys of .env, OpenAI, Google and Anthropic.
+//- public mode: the site's OpenAI key only, so that a public visitor never runs Gemini or Claude
+//  on the site's account (the API refuses those providers without the request's key).
+//The settings offer only the models of the providers with a key (lib/model-catalogue.inc.php).
 include_once(__DIR__."/byok.inc.php");
 $intbyok=$arrprefixstate["byok"];
 if ($intbyok) {
-	$stropenaiapikey=f_byokcookiekey($_COOKIE);
-	//What a demo visitor cannot choose: only OpenAI models are offered, since another provider
-	//would be paid with the site's own key. The API colour is locked below, as in public mode.
-	$arrallowedmodels=f_byokopenaimodels($arrallowedmodels);
-	$arrallowedcomplexmodels=f_byokopenaimodels($arrallowedcomplexmodels);
-	$arrallowedresultentitymodels=f_byokopenaimodels($arrallowedresultentitymodels);
+	$arrt2skeys=f_byokcookiekeys($_COOKIE);
+} elseif ($intprivate) {
+	$arrt2skeys=array("openai"=>(string)$stropenaiapikey,"google"=>(string)$strgoogleapikey,"anthropic"=>(string)$stranthropicapikey);
+} else {
+	$arrt2skeys=array("openai"=>(string)$stropenaiapikey,"google"=>"","anthropic"=>"");
 }
+$stropenaiapikey=$arrt2skeys["openai"];
 
 //The API colour is a choice of private mode only. Public and demo pages always call the default
 //slot written at the top of this file ($strtext2sqlapicolor), which the switch of the clients
