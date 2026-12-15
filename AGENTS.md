@@ -162,11 +162,12 @@ Specific rules:
 
 ## Text2SQL model selectors
 
-Three files, one idiom, and all three must move together. A new selector needs: the per-colour defaults and the allow-list in `global-light.inc.php`; the read / cookie / validate / default / setcookie chain in both `lib/text2sql-search.inc.php` and `lib/text2sql-settings.inc.php`, which duplicate it; and a radio group in the settings form.
+The models of each task are never listed in this repository: they come from `GET /models` of the API (`f_text2sqlmodelcatalogue()`, five-minute cache), filtered by the keys present (`$arrt2skeys`, set in `global-light.inc.php` by the mode). `f_text2sqlmodelstate()` reads, checks and saves the choices for both the search and the settings: do not rebuild a per-page chain. The pure rules (provider of a model, defaults, fallback, key headers) live in `lib/model-catalogue.inc.php`, tested by `test/model-catalogue-test.php`. A new task is one line in `f_mctasks()` and one label in the settings.
 
-- Each parameter (and `image_ref`) is added to the API payload only when it is not empty, so the API applies its own default and the front can talk to an API version that predates the parameter. Do not turn this into "always send the key".
+- **Keys.** A question sends the key of each provider its models need, and no other (`f_mckeyheaders()`); the vision model and its key go only with an image. Public mode sends the site's OpenAI key alone, never its Google or Anthropic key. Anthropic has no embeddings model: an Anthropic key alone is stopped before the API call, with a sentence asking for an OpenAI or a Google key.
+- Each parameter (and `image_ref`) is added to the API payload only when it is not empty, so the API applies its own default and the front can talk to an API version that predates the parameter (one without `GET /models` gets no model and the OpenAI key alone). Do not turn this into "always send the key".
 - The API version is read with `f_text2sqlapiversion($strcolor)`; the two version strings in `global-light.inc.php` are only its fallback.
-- A model absent from its allow-list is silently reset to the default of the colour. When a model change appears to do nothing, check the allow-list first.
+- A model the API no longer lists is silently reset to the default of the first provider with a key; one whose provider has no key is reset too, with a line that says so. When a model change appears to do nothing, check `GET /models` and the keys first.
 
 ## Picture-based search
 

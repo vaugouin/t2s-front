@@ -1,7 +1,7 @@
 <?php
 /*
  * byok-test.php - test for lib/byok.inc.php, the demo mode where the visitor brings their own
- * OpenAI key.
+ * keys (OpenAI, Google, Anthropic).
  *
  * Run it from the repository root, no database, no web server and no network needed:
  *
@@ -69,10 +69,31 @@ f_check("a configured path gets its trailing slash",f_byokcookiepaths($arrdemoma
 f_check("a configured path that is not a plain path is ignored",f_byokcookiepaths($arrdemomap,"/demo/openai-key.php","/; Domain=x"),array("/demo/","/demo-fr/"));
 f_check("an empty configured path keeps the prefixes",f_byokcookiepaths($arrdemomap,"/demo/openai-key.php",""),array("/demo/","/demo-fr/"));
 
-echo "\nOpenAI models only\n";
-f_check("Claude leaves the list",f_byokopenaimodels(array("gpt-6-sol","claude-opus-5-5","gpt-6-luna-decisions")),array("gpt-6-sol","gpt-6-luna-decisions"));
-f_check("Gemini and Gemma leave too, o-series stays",f_byokopenaimodels(array("gemini-2.5-flash","gemma-4","o3")),array("o3"));
-f_check("empty list",f_byokopenaimodels(array()),array());
+echo "\nThree providers\n";
+f_check("cookie names, shared with the voice agent",array(f_byokcookiename(),f_byokcookiename("google"),f_byokcookiename("anthropic")),array("t2sopenaikey","t2sgooglekey","t2santhropickey"));
+f_check("an unknown provider is OpenAI",f_byokcookiename("evil"),"t2sopenaikey");
+$strgooglekey="AIza".str_repeat("g",35);
+$stranthropickey="sk-ant-api03-".str_repeat("c",40);
+f_check("a Google key has the shape",f_byokkeywellformed($strgooglekey),true);
+f_check("an Anthropic key has the shape",f_byokkeywellformed($stranthropickey),true);
+f_check("each provider reads its own cookie",f_byokcookiekeys(array("t2sopenaikey"=>$strgoodkey,"t2santhropickey"=>$stranthropickey)),array("openai"=>$strgoodkey,"google"=>"","anthropic"=>$stranthropickey));
+$arrcheck=f_byokcheckrequest($strgooglekey,"google");
+f_check("Google is checked on its models list, key in x-goog-api-key, 400 means refused",array($arrcheck["url"],$arrcheck["headers"][0],in_array(400,$arrcheck["refused"],true)),array("https://generativelanguage.googleapis.com/v1beta/models","x-goog-api-key: ".$strgooglekey,true));
+$arrcheck=f_byokcheckrequest($stranthropickey,"anthropic");
+f_check("Anthropic is checked on its models list, with the version header",array($arrcheck["url"],$arrcheck["headers"]),array("https://api.anthropic.com/v1/models",array("x-api-key: ".$stranthropickey,"anthropic-version: 2023-06-01")));
+$arrcheck=f_byokcheckrequest($strgoodkey,"openai");
+f_check("OpenAI as before",array($arrcheck["url"],$arrcheck["headers"]),array("https://api.openai.com/v1/models",array("Authorization: Bearer ".$strgoodkey)));
+
+echo "\nThe one form, a tab per provider\n";
+function get_movie_string($strkey) { return $strkey==='lib_byok_label' ? '%s API key' : $strkey; }
+function f_htmlattr($str) { return htmlspecialchars((string)$str,ENT_QUOTES,'UTF-8'); }
+$strform=f_byokformhtml("index.php?search=x","",array("google"=>true),"anthropic");
+f_check("three tabs, three panels, three forms posting to their own page",array(substr_count($strform,'role="tab"'),substr_count($strform,'role="tabpanel"'),substr_count($strform,'action="openai-key.php"'),substr_count($strform,'action="google-key.php"'),substr_count($strform,'action="anthropic-key.php"')),array(3,3,1,2,1));
+f_check("the tab asked for is open, the others hidden",array(strpos($strform,'aria-selected="true" data-provider="anthropic"')!==false,strpos($strform,'id="t2sbyokpanel-anthropic" aria-labelledby="t2sbyoktab-anthropic">')!==false,substr_count($strform,'" hidden>')),array(true,true,2));
+f_check("a provider mark per tab",substr_count($strform,'<svg class="t2s-byok-logo"'),3);
+f_check("forget only where a key is stored",substr_count($strform,'value="forget"'),1);
+f_check("no key is ever printed",strpos($strform,"AIza")!==false && strpos($strform,'placeholder="AIza..."')===false,false);
+f_check("the older int call still works",substr_count(f_byokformhtml("index.php","",1,"openai"),'value="forget"'),1);
 
 echo "\nThe return URL stays in the folder\n";
 f_check("search page kept",f_byokreturnurl("index.php?search=Who+directed+Alien%3F"),"index.php?search=Who+directed+Alien%3F");
@@ -92,19 +113,24 @@ echo "\nWiring\n";
 $strgloballight=file_get_contents(__DIR__."/../lib/global-light.inc.php");
 $lngposstate=strpos($strgloballight,'$intbyok=$arrprefixstate["byok"];');
 f_check("global-light reads the mode from the prefix map",$lngposstate!==false,true);
-f_check("global-light replaces the site's key with the visitor's in the demo mode",strpos($strgloballight,"if (\$intbyok) {\n\t\$stropenaiapikey=f_byokcookiekey(\$_COOKIE);\n")!==false,true);
+f_check("global-light replaces the site's keys with the visitor's in the demo mode",strpos($strgloballight,"if (\$intbyok) {\n\t\$arrt2skeys=f_byokcookiekeys(\$_COOKIE);\n")!==false,true);
+f_check("public mode sends no Google nor Anthropic key of the site",strpos($strgloballight,"} else {\n\t\$arrt2skeys=array(\"openai\"=>(string)\$stropenaiapikey,\"google\"=>\"\",\"anthropic\"=>\"\");")!==false,true);
+f_check("the search call sends only the keys its models need",strpos($strgloballight,"\$arrkeyheaders=f_mckeyheaders(\$arrsentmodels,\$arrt2skeys);")!==false,true);
 $strsearch=file_get_contents(__DIR__."/../lib/text2sql-search.inc.php");
-$lngposgate=strpos($strsearch,'!empty($intbyok) && $stropenaiapikey==""');
+$lngposgate=strpos($strsearch,'!empty($intbyok) && count($arrt2smodelstate["providers"])==0');
 $lngposcall=strpos($strsearch,'$arrtext2sql=f_movietext2sqlsearch(');
 f_check("demo mode ignores the colour parameter and cookie",strpos($strgloballight,"unset(\$_GET['apicolor'],\$_POST['apicolor'],\$_REQUEST['apicolor'],\$_COOKIE['apicolor']);")!==false,true);
-f_check("demo mode filters the three model lists",substr_count($strgloballight,"=f_byokopenaimodels(\$arrallowed"),3);
-f_check("demo mode: these come after the model lists are defined",strpos($strgloballight,"=f_byokopenaimodels(")>strpos($strgloballight,"$arrallowedcomplexmodels=array("),true);
+f_check("no model list is kept in the front",strpos($strgloballight,"\$arrallowedmodels=array(")===false,true);
 f_check("the search page asks for a key before it can call the API",$lngposgate!==false && $lngposcall!==false && $lngposgate<$lngposcall,true);
 $strupload=file_get_contents(__DIR__."/../lib/upload-vision.inc.php");
-f_check("the upload shim refuses a demo visitor without a key",strpos($strupload,'!empty($intbyok) && $stropenaiapikey===""')!==false,true);
-$strpage=file_get_contents(__DIR__."/../lib/openai-key.inc.php");
+f_check("the upload shim refuses a demo visitor without a key",strpos($strupload,'!empty($intbyok) && count(f_mckeyproviders($arrt2skeys))==0')!==false,true);
+f_check("the embeddings gate comes before the API call",strpos($strsearch,'$arrt2smodelstate["embeddingsblocked"]')!==false && strpos($strsearch,'$arrt2smodelstate["embeddingsblocked"]')<$lngposcall,true);
+foreach (array("openai","google","anthropic") as $strprovider) {
+	f_check($strprovider." key page wired",strpos((string)@file_get_contents(__DIR__."/../lib/".$strprovider."-key.inc.php"),"\$strbyokprovider=\"".$strprovider."\";")!==false && is_file(__DIR__."/../html/app/".$strprovider."-key.php"),true);
+}
+$strpage=file_get_contents(__DIR__."/../lib/provider-key.inc.php");
 f_check("the key page does not exist outside the demo mode",strpos($strpage,"if (!\$intbyok) {\n\thttp_response_code(404);")!==false,true);
-f_check("forget also clears the per-prefix paths",strpos($strpage,'f_byoksetcookie("",time()-3600,$arrbyokforgetpaths);')!==false,true);
+f_check("forget also clears the per-prefix paths",strpos($strpage,'f_byoksetcookie("",time()-3600,$arrbyokforgetpaths,$strbyokprovider);')!==false,true);
 f_check("a POST from another site is refused before any action",strpos($strpage,'!f_byoksamesiterequest($_SERVER)')!==false && strpos($strpage,'!f_byoksamesiterequest($_SERVER)')<strpos($strpage,'$strbyokaction='),true);
 f_check("the key cookie is written for each demo prefix, or at the configured path",strpos($strpage,"f_byokcookiepaths(f_prefixmap(),\$strphpself,env('T2S_BYOK_COOKIE_PATH',''))")!==false,true);
 f_check("the key cookie is HttpOnly",strpos($strpage,'"httponly" => true')!==false,true);

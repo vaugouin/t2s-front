@@ -197,18 +197,27 @@ One URL path is used by the pages and is not part of the repository. It must be 
 
 Without it the pages work and the corresponding images are missing.
 
-## Demo mode: the visitor brings their own OpenAI key
+## Demo mode: the visitor brings their own keys
 
-A prefix flagged `:byok` serves the public pages, but every question sent to the Text2SQL API is paid with the visitor's own OpenAI key. `OPENAI_API_KEY` from `.env` is never used under such a prefix, not even when the visitor has no key. Code: `lib/byok.inc.php`, the page `openai-key.php`.
+A prefix flagged `:byok` serves the public pages, but every question sent to the Text2SQL API is paid with the visitor's own keys: OpenAI, Google (Gemini), Anthropic (Claude), or any combination. The keys of `.env` are never used under such a prefix, not even when the visitor has none. Code: `lib/byok.inc.php`, `lib/model-catalogue.inc.php`, the pages `openai-key.php`, `google-key.php` and `anthropic-key.php` (all three served by `lib/provider-key.inc.php`).
 
 - **Browsing is free.** The entity pages (movies, series, persons, ...) and the samples page call no model.
-- **A question without a key** shows the key form in place of the answer, and comes back to the same search once the key is saved. The picture upload shim refuses a demo visitor without a key (401).
-- **The key form** (`openai-key.php`, also in the menu as *OpenAI key*) checks the key with OpenAI through one free call that lists the models. It then stores the key in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie, written once for each demo prefix: no script of the page can read it, it follows the visitor across the language switch between two demo prefixes (`/demo/:en:byok,/demo-fr/:fr:byok`), and it never travels to a regular prefix. It is a session cookie, or a 30-day one with *Remember on this device*. *Forget my key* removes it.
-- **On every request**, `lib/global-light.inc.php` reads the key from the cookie, and `f_movietext2sqlsearch()` sends it to the API in the `X-OpenAI-Key` header. The key is never logged, written or printed back into a page.
-- `openai-key.php` answers 404 under any other prefix.
-- **What a demo visitor cannot choose.** The API colour is the one set in `lib/global-light.inc.php` (`$strtext2sqlapicolor`): the `apicolor` parameter and cookie are ignored and the colour switch is hidden. The settings offer OpenAI models only (another provider would be paid with the site's own key); Fast mode stays available, billed to the visitor's key like the rest.
+- **One key form, a tab per provider** (OpenAI, Google, Anthropic, each with its mark), in the menu as *API keys*: an OpenAI or a Google key is needed, an Anthropic key is optional. A question without any key shows this form in place of the answer, and comes back to the same search once a key is saved. The picture upload shim refuses a demo visitor without any key (401).
+- **An Anthropic key alone** cannot search: Anthropic has no embeddings model, and the embeddings find the names of the question in the database. The settings say so, and the search page shows the key form open on the Google tab instead of calling the API.
+- **Each tab** posts to its own page (`openai-key.php`, `google-key.php`, `anthropic-key.php`), which checks the key with its provider through one free call that lists the models (Google answers 400 for an unknown key, the others 401). It then stores the key in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie, written once for each demo prefix: no script of the page can read it, it follows the visitor across the language switch between two demo prefixes (`/demo/:en:byok,/demo-fr/:fr:byok`), and it never travels to a regular prefix. It is a session cookie, or a 30-day one with *Remember on this device*. *Forget my key* removes it.
+- **On every request**, `lib/global-light.inc.php` reads the keys from their cookies (`t2sopenaikey`, `t2sgooglekey`, `t2santhropickey`), and `f_movietext2sqlsearch()` sends, in `X-OpenAI-Key`, `X-Google-Key` and `X-Anthropic-Key`, the key of each provider the chosen models need, and no other. A key is never logged, written or printed back into a page.
+- The three key pages answer 404 under any other prefix.
+- **What a demo visitor cannot choose.** The API colour is the one set in `lib/global-light.inc.php` (`$strtext2sqlapicolor`): the `apicolor` parameter and cookie are ignored and the colour switch is hidden. Fast mode stays available, billed to the visitor's key like the rest.
 - **Two languages.** List one demo prefix per language (`/demo/:en:byok,/demo-fr/:fr:byok`): they link to each other with the flag at the top of every page and with the language switch of the footer, and the key follows the visitor from one to the other.
-- **One key for the front and the voice agent.** The voice agent's own demo mode keeps the visitor's key in a cookie of the same name (`t2sopenaikey`) and format, also `HttpOnly`. When both apps are served on one host given over to the demo (the front under `/en/` and `/fr/` flagged `:byok`, the voice agent at the root), set `T2S_BYOK_COOKIE_PATH=/` here and `OPENAI_KEY_COOKIE_PATH=/` in the voice agent: the cookie is then written at `/` by both, and the visitor types the key once and forgets it once. Do not set it on a host that also serves regular or private prefixes, where the key would travel with requests that do not need it.
+- **One set of keys for the front and the voice agent.** The voice agent's own demo mode keeps the visitor's keys in cookies of the same names (`t2sopenaikey`, `t2sgooglekey`, `t2santhropickey`) and format, also `HttpOnly`. When both apps are served on one host given over to the demo (the front under `/en/` and `/fr/` flagged `:byok`, the voice agent at the root), set `T2S_BYOK_COOKIE_PATH=/` here and `OPENAI_KEY_COOKIE_PATH=/` in the voice agent: the cookie is then written at `/` by both, and the visitor types the key once and forgets it once. Do not set it on a host that also serves regular or private prefixes, where the key would travel with requests that do not need it.
+
+The provider marks are the Simple Icons paths (CC0-1.0), drawn inline in the text colour (`f_byoklogosvg()`).
+
+## Models per task
+
+The settings offer one choice per task (entity extraction, text-to-SQL, entity identification, answer-entity classifier, picture recognition, embeddings). The lists come from `GET /models` of the API, cached five minutes (`f_text2sqlmodelcatalogue()`); the front keeps no copy. Only the models of the providers with a key are offered, grouped by provider, each provider's default marked. Nothing chosen: the default of the first provider with a key, in the order OpenAI, Google, Anthropic. A saved choice that needs a key no longer present is kept in its cookie and replaced, for the time being, by the default of an available provider, with a line that says so. An API that predates `GET /models` gets no model at all and only the OpenAI key, as before.
+
+Which keys go to the API depends on the mode: the visitor's in demo mode, the site's `OPENAI_API_KEY`, `GOOGLE_API_KEY` and `ANTHROPIC_API_KEY` in private mode, the site's `OPENAI_API_KEY` alone in public mode (a public visitor never runs Gemini or Claude on the site's account).
 
 The web server serves a demo prefix like any public one: an alias to `html/app/`, and no authentication. Since the database and the server are still the site's, put a request limit per address in front of it.
 
@@ -224,6 +233,7 @@ php test/api-version-test.php
 php test/award-format-test.php
 php test/reception-format-test.php
 php test/byok-test.php
+php test/model-catalogue-test.php
 php test/env-test.php
 php test/feedback-test.php                # needs node on the PATH for one check
 php test/image-gallery-test.php
@@ -251,7 +261,8 @@ php test/work-properties-format-test.php
 | `reception-format-test.php` | `lib/reception-format.inc.php`: the reception labels of a movie turned into one line of links with their detail, the block of quoted sentences that opens on tap, and the audience grade check |
 | `movie-sections-test.php` | `lib/movie-sections.inc.php`: the section bar of a record page, and the script that opens the section a link of the bar, or an address ending in `#<section>`, points to |
 | `watch-country-fallback-test.php` | `lib/watch-country-fallback.inc.php`: the countries of the viewing-country selector bundled with the front, used when the API lists none, so the selector is never empty |
-| `byok-test.php` | `lib/byok.inc.php`: the shape of a key, the cookie and its path, the return URL that never leaves the folder, and the wiring that keeps the site's key out of the demo mode and the API call behind the key form |
+| `byok-test.php` | `lib/byok.inc.php`: the shape of a key, the cookies of the three providers and their path, the check call of each provider, the return URL that never leaves the folder, and the wiring that keeps the site's keys out of the demo mode and the API call behind the key form |
+| `model-catalogue-test.php` | `lib/model-catalogue.inc.php`: the provider of a model, the models offered for the keys present, the defaults, a choice that falls back when its key is removed, the key headers of a question, a 401 of the API, the cache of `GET /models` |
 | `feedback-test.php` | `lib/feedback-ui.inc.php`: the validation and the payload of the result feedback, the whitelist of the answer, the labels in English and in French, the markup and the JavaScript of the block |
 | `image-gallery-test.php` | `lib/image-gallery.inc.php`: the size announced to PhotoSwipe, the gallery markup and script, and the three gallery pages |
 | `plugins-test.php` | `lib/plugins.inc.php`: registry, listener order, loader, page and asset lookups; the 404 of `x.php`; every hook of the core is documented above |

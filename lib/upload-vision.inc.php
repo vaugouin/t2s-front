@@ -56,9 +56,9 @@ $strvisionapikeyname=isset($strtext2sqlapikeyname)?(string)$strtext2sqlapikeynam
 $strvisionapikeyvalue=isset($strtext2sqlapikeyvalue)?(string)$strtext2sqlapikeyvalue:"";
 $strvisionmethod=isset($_SERVER['REQUEST_METHOD'])?strtoupper((string)$_SERVER['REQUEST_METHOD']):"GET";
 
-//Demo mode (lib/byok.inc.php): no deposit without the visitor's key, since the question that
-//follows would be refused anyway, and an anonymous visitor should not fill the upload folder.
-if (!empty($intbyok) && $stropenaiapikey==="") {
+//Demo mode (lib/byok.inc.php): no deposit without any of the visitor's keys, since the question
+//that follows would be refused anyway, and an anonymous visitor should not fill the upload folder.
+if (!empty($intbyok) && count(f_mckeyproviders($arrt2skeys))==0) {
 	f_visionjsonresponse(401,array("error" => get_movie_string('lib_byok_needed')));
 }
 
