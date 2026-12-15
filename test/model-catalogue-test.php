@@ -93,6 +93,23 @@ f_check("Anthropic only, embeddings",f_mcmissingproviders(array("detail"=>array(
 f_check("two providers, in order",f_mcmissingproviders(array("detail"=>array("error_code"=>"provider_key_required","missing_providers"=>array("google","anthropic")))),array("missing"=>array("google","anthropic"),"embeddings"=>false));
 f_check("another error is no key error",f_mcmissingproviders(array("error_code"=>"429")),array("missing"=>array(),"embeddings"=>false));
 
+echo "\nIcons and estimates\n";
+$arricons=array();
+foreach (array("gpt-6-sol","gpt-6.2-astra","gpt-6-luna-decisions","gemini-4-carbon","gemini-3.8-flash","gemini-3.5-flash-lite","gemini-3.1-pro-preview","claude-fable-5-2","claude-opus-5-5","claude-sonnet-5-5","claude-haiku-5-5","gemini-embedding-2","text-embedding-3-large") as $strmodel) {
+	$arricons[$strmodel]=f_mcmodelicon($strmodel);
+}
+f_check("every listed model gets an icon",array_search("",$arricons,true),false);
+f_check("Flash-Lite is not taken for Flash, Decisions not for Luna",array($arricons["gemini-3.5-flash-lite"]!==$arricons["gemini-3.8-flash"],$arricons["gpt-6-luna-decisions"]),array(true,"🎯"));
+f_check("an unknown name gets none",f_mcmodelicon("mystery-1"),"");
+$arrpriced=$arrcatalogue;
+$arrpriced["tasks"]["text2sql"]["estimated_usd"]=array("gpt-6-sol"=>0.01534,"gpt-6-luna-decisions"=>null);
+f_check("an estimate is read from the catalogue",f_mcestimate($arrpriced,"text2sql","gpt-6-sol"),0.01534);
+f_check("no price, no estimate",f_mcestimate($arrpriced,"text2sql","gpt-6-luna-decisions"),null);
+f_check("an older API gives no estimate",f_mcestimate($arrcatalogue,"text2sql","gpt-6-sol"),null);
+f_check("dollars in English",f_mcformatusd(0.01534,"en"),"$0.015");
+f_check("dollars in French",f_mcformatusd(0.00025,"fr"),"0,00025 $");
+f_check("below a hundredth of a cent",f_mcformatusd(0.00001,"en"),"< $0.0001");
+
 echo "\nCache\n";
 $strdir=sys_get_temp_dir().DIRECTORY_SEPARATOR."t2s-mc-test-".getmypid();
 @mkdir($strdir);

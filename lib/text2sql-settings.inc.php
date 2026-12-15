@@ -98,14 +98,6 @@ if ($strreturnurl=="") {
 	f_headerdisplay(get_movie_string('lib_text2sql_settings'));
 	echo "<h1><a href=\"text2sql-settings.php\">".get_movie_string('lib_text2sql_settings')."</a></h1>";
 
-	$arrmodelemojis=array(
-		"gpt-6-sol"=>"🌞",
-		"gpt-6.2-sol"=>"🌞",
-		"gpt-6.1-terra"=>"🌍",
-		"gpt-6.2-astra"=>"🌟",
-		"gpt-6-luna"=>"🌕",
-		"gpt-6-luna-decisions"=>"🎯"
-	);
 
 	echo "<form method=\"GET\" style=\"margin-top:8px;\">";
 	echo "<input type=\"hidden\" name=\"return\" value=\"".htmlspecialchars($strreturnurl,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')."\">";
@@ -214,6 +206,23 @@ if ($strreturnurl=="") {
 		echo "<p style=\"margin-top:10px;\"><em>".get_movie_string('lib_settings_models_need_key')."</em></p>";
 	} else {
 		echo f_text2sqlfallbackhtml($arrt2smodelstate["fallbacks"]);
+		//The cost of one question with the models in use, then what the figures are
+		$dbltotal=0.0;
+		$inttotalknown=true;
+		foreach ($arrt2smodelstate["models"] as $strtotaltask=>$strtotalmodel) {
+			if ($strtotaltask=="vision" || $strtotalmodel=="") {
+				continue;
+			}
+			$dbltaskestimate=f_mcestimate($arrt2smodelstate["catalogue"],$strtotaltask,$strtotalmodel);
+			if ($dbltaskestimate===null) {
+				$inttotalknown=false;
+				continue;
+			}
+			$dbltotal+=$dbltaskestimate;
+		}
+		if ($dbltotal>0) {
+			echo "<p style=\"margin-top:10px;\"><strong>".htmlspecialchars(sprintf(get_movie_string('lib_settings_estimate_total'),f_mcformatusd($dbltotal,$struilang)),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')."</strong>".($inttotalknown ? "" : " (".htmlspecialchars(get_movie_string('lib_settings_estimate_partial'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').")")."<br><small style=\"opacity:0.8;\">".htmlspecialchars(get_movie_string('lib_settings_estimate_note'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')."</small></p>";
+		}
 		foreach ($arrmodeltasks as $strtask=>$strlabelkey) {
 			echo "<div style=\"margin-top:10px;\"><strong>".get_movie_string($strlabelkey)."</strong></div>";
 			$arrgroups=f_mctaskmodels($arrt2smodelstate["catalogue"],$strtask,$arrt2smodelstate["providers"]);
@@ -234,7 +243,12 @@ if ($strreturnurl=="") {
 					$intchecked=($arrt2smodelstate["models"][$strtask]===$strmodel);
 					echo "<label style=\"display:block; margin:4px 0;\">";
 					echo "<input type=\"radio\" name=\"".$strcookie."\" value=\"".htmlspecialchars($strmodel,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')."\"".($intchecked?" checked":"")."> ";
-					echo (isset($arrmodelemojis[$strmodel])?$arrmodelemojis[$strmodel]." ":"").htmlspecialchars($strmodel,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').($strproviderdefault===$strmodel?$strdefaulttag:"");
+					$strmodelicon=f_mcmodelicon($strmodel);
+					echo ($strmodelicon!=""?$strmodelicon." ":"").htmlspecialchars($strmodel,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').($strproviderdefault===$strmodel?$strdefaulttag:"");
+					$dblestimate=f_mcestimate($arrt2smodelstate["catalogue"],$strtask,$strmodel);
+					if ($dblestimate!==null) {
+						echo " <span style=\"opacity:0.7;\">≈ ".htmlspecialchars(f_mcformatusd($dblestimate,$struilang),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')." ".get_movie_string($strtask=="vision" ? 'lib_settings_per_photo' : 'lib_settings_per_question')."</span>";
+					}
 					echo "</label>";
 				}
 			}

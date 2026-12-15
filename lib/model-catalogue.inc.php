@@ -250,6 +250,56 @@ if (!function_exists('f_mcmissingproviders')) {
 	}
 }
 
+if (!function_exists('f_mcmodelicon')) {
+	function f_mcmodelicon($strmodel) {
+		//Purpose: The icon of a model in the settings, read from the words of its name, so that a
+		//			model the API adds later gets one too. OpenAI's GPT-6 line is named after sky
+		//			bodies, Google's Gemini 4 after elements, Anthropic's Claude after literary forms.
+		//Returns: one emoji, "" for a name no rule knows
+		$strmodel=strtolower((string)$strmodel);
+		$arrrules=array(
+			"decisions"=>"🎯", "sol"=>"🌞", "terra"=>"🌍", "astra"=>"🌟", "luna"=>"🌕",
+			"carbon"=>"💎", "neon"=>"💡", "hydrogen"=>"💧", "flash-lite"=>"🪶", "flash"=>"⚡", "-pro"=>"🎓",
+			"fable"=>"📖", "opus"=>"🎼", "sonnet"=>"📜", "haiku"=>"🍃",
+			"embedding"=>"🧭"
+		);
+		foreach ($arrrules as $strword=>$stricon) {
+			if (strpos($strmodel,$strword)!==false) {
+				return $stricon;
+			}
+		}
+		return "";
+	}
+}
+
+if (!function_exists('f_mcestimate')) {
+	function f_mcestimate($arrcatalogue,$strtask,$strmodel) {
+		//Purpose: The expected cost of one task on one model, as GET /models estimates it
+		//Returns: dollars per question (per photo for the picture recognition), or null when the
+		//			API gives none (an older API, or a model without a price)
+		if (!f_mcvalid($arrcatalogue) || !isset($arrcatalogue["tasks"][$strtask]["estimated_usd"][$strmodel])) {
+			return null;
+		}
+		$varvalue=$arrcatalogue["tasks"][$strtask]["estimated_usd"][$strmodel];
+		return is_numeric($varvalue) ? (float)$varvalue : null;
+	}
+}
+
+if (!function_exists('f_mcformatusd')) {
+	function f_mcformatusd($dblusd,$strlang="en") {
+		//Purpose: A cost in dollars as the settings print it: two significant digits, "< 0.0001"
+		//			below a hundredth of a cent
+		//Returns: "$0.015" in English, "0,015 $" in French
+		$dblusd=(float)$dblusd;
+		if ($dblusd<0.0001) {
+			return ($strlang=="fr" ? "< 0,0001 $" : "< $0.0001");
+		}
+		$lngdecimals=max(2,(int)ceil(-log10($dblusd))+1);
+		$strvalue=number_format($dblusd,$lngdecimals,($strlang=="fr" ? "," : "."),"");
+		return ($strlang=="fr" ? $strvalue." $" : "$".$strvalue);
+	}
+}
+
 if (!function_exists('f_mccachefile')) {
 	function f_mccachefile($strcolor,$strbaseurl,$strdir="") {
 		//Purpose: Path of the cached GET /models of one API slot
