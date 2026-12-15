@@ -430,8 +430,16 @@ $lngmaxLength=150;
 		//embeddings model). The API would refuse the question; say why and where to add a key.
 		if (!$intloadmore) {
 			$strt2sreturn=f_byokrequestpage(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : "");
-			echo "<p class=\"t2s-byok-status\" role=\"status\"><strong>".htmlspecialchars(get_movie_string('lib_byok_embeddings_needed'),ENT_QUOTES,'UTF-8')."</strong></p>";
-			echo (!empty($intbyok) ? f_byokkeylinkshtml($strt2sreturn,array("openai","google")) : "");
+			if (!empty($intbyok)) {
+				//The key form, open on the Google tab, with the sentence that says why
+				$arrt2sstored=array();
+				foreach ($arrt2skeys as $strt2sprovider=>$strt2skey) {
+					$arrt2sstored[$strt2sprovider]=($strt2skey!="");
+				}
+				echo f_byokformhtml($strt2sreturn,get_movie_string('lib_byok_embeddings_needed'),$arrt2sstored,"google");
+			} else {
+				echo "<p class=\"t2s-byok-status\" role=\"status\"><strong>".htmlspecialchars(get_movie_string('lib_byok_embeddings_needed'),ENT_QUOTES,'UTF-8')."</strong></p>";
+			}
 		}
 	} elseif ($strsearch!="" || $strquestionhashed!="" || $strimageref!="") {
 		//A stored choice that needs a key no longer present: say which model is used instead.

@@ -4568,10 +4568,8 @@ function f_headerdisplay($strtitle="",$strh1extra="",$arrsocial=array(),$strhead
 	echo f_pluginhtml("menu.items");
 	echo "<a href=\"text2sql-settings.php\">".get_movie_string('lib_text2sql_settings_short')."</a>";
 	if (!empty($intbyok)) {
-		//Demo mode: where the visitor enters, changes or forgets each of their own keys
-		foreach (f_mcproviders() as $strmenuprovider=>$arrmenuprovider) {
-			echo "<a href=\"".$arrmenuprovider["page"]."?return=".rawurlencode(f_byokrequestpage(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : ""))."\">".htmlspecialchars(f_byokstring('lib_byok_menu',$strmenuprovider),ENT_QUOTES,'UTF-8')."</a>";
-		}
+		//Demo mode: where the visitor enters, changes or forgets their own keys (one form, a tab per provider)
+		echo "<a href=\"openai-key.php?return=".rawurlencode(f_byokrequestpage(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : ""))."\">".htmlspecialchars(get_movie_string('lib_byok_keys_menu'),ENT_QUOTES,'UTF-8')."</a>";
 	}
 	echo "<a href=\"about.php\">".get_movie_string('lib_about')."</a>";
 	echo "</nav>";

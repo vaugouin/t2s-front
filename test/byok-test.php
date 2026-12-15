@@ -84,6 +84,17 @@ f_check("Anthropic is checked on its models list, with the version header",array
 $arrcheck=f_byokcheckrequest($strgoodkey,"openai");
 f_check("OpenAI as before",array($arrcheck["url"],$arrcheck["headers"]),array("https://api.openai.com/v1/models",array("Authorization: Bearer ".$strgoodkey)));
 
+echo "\nThe one form, a tab per provider\n";
+function get_movie_string($strkey) { return $strkey==='lib_byok_label' ? '%s API key' : $strkey; }
+function f_htmlattr($str) { return htmlspecialchars((string)$str,ENT_QUOTES,'UTF-8'); }
+$strform=f_byokformhtml("index.php?search=x","",array("google"=>true),"anthropic");
+f_check("three tabs, three panels, three forms posting to their own page",array(substr_count($strform,'role="tab"'),substr_count($strform,'role="tabpanel"'),substr_count($strform,'action="openai-key.php"'),substr_count($strform,'action="google-key.php"'),substr_count($strform,'action="anthropic-key.php"')),array(3,3,1,2,1));
+f_check("the tab asked for is open, the others hidden",array(strpos($strform,'aria-selected="true" data-provider="anthropic"')!==false,strpos($strform,'id="t2sbyokpanel-anthropic" aria-labelledby="t2sbyoktab-anthropic">')!==false,substr_count($strform,'" hidden>')),array(true,true,2));
+f_check("a provider mark per tab",substr_count($strform,'<svg class="t2s-byok-logo"'),3);
+f_check("forget only where a key is stored",substr_count($strform,'value="forget"'),1);
+f_check("no key is ever printed",strpos($strform,"AIza")!==false && strpos($strform,'placeholder="AIza..."')===false,false);
+f_check("the older int call still works",substr_count(f_byokformhtml("index.php","",1,"openai"),'value="forget"'),1);
+
 echo "\nThe return URL stays in the folder\n";
 f_check("search page kept",f_byokreturnurl("index.php?search=Who+directed+Alien%3F"),"index.php?search=Who+directed+Alien%3F");
 f_check("another page kept",f_byokreturnurl("movie.php?id=348"),"movie.php?id=348");

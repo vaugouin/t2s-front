@@ -88,8 +88,12 @@ if ($strbyokmethod=="POST") {
 }
 
 $intbyokstored=($arrt2skeys[$strbyokprovider]!="" ? 1 : 0);
-f_headerdisplay(htmlspecialchars(f_byokstring('lib_byok_title',$strbyokprovider),ENT_QUOTES,'UTF-8'));
-echo f_byokformhtml($strbyokreturn,$strbyokstatus,$intbyokstored,$strbyokprovider);
+$arrbyokstored=array();
+foreach ($arrt2skeys as $strbyokstoredprovider=>$strbyokstoredkey) {
+	$arrbyokstored[$strbyokstoredprovider]=($strbyokstoredkey!="");
+}
+f_headerdisplay(htmlspecialchars(get_movie_string('lib_byok_keys_title'),ENT_QUOTES,'UTF-8'));
+echo f_byokformhtml($strbyokreturn,$strbyokstatus,$arrbyokstored,$strbyokprovider);
 if ($intbyokstored && $strbyokstatus=="") {
 	echo "<p>".htmlspecialchars(get_movie_string('lib_byok_stored'),ENT_QUOTES,'UTF-8')." <a href=\"".f_htmlattr($strbyokreturn)."\">".htmlspecialchars(get_movie_string('lib_byok_back'),ENT_QUOTES,'UTF-8')."</a></p>";
 }
