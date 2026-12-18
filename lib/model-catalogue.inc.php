@@ -250,6 +250,35 @@ if (!function_exists('f_mcmissingproviders')) {
 	}
 }
 
+if (!function_exists('f_mcexpiredproviders')) {
+	function f_mcexpiredproviders($arrresponse) {
+		//Purpose: The providers whose key a 401 of the API says has expired. The API stops the
+		//			request at the first call the provider refuses for that reason, so nothing ran
+		//			and the visitor only has to replace the key.
+		//Params:	$arrresponse: decoded body of /search/text2sql; FastAPI puts the details under "detail"
+		//Returns: list of providers, in the order of f_mcproviders(); empty when this is no expired key
+		$arrout=array();
+		if (!is_array($arrresponse)) {
+			return $arrout;
+		}
+		$arrdetail=(isset($arrresponse["detail"]) && is_array($arrresponse["detail"])) ? $arrresponse["detail"] : $arrresponse;
+		$strcode=isset($arrdetail["error_code"]) ? (string)$arrdetail["error_code"] : "";
+		if ($strcode!=="openai_key_expired" && $strcode!=="provider_key_expired") {
+			return $arrout;
+		}
+		$arrexpired=isset($arrdetail["expired_providers"]) ? (array)$arrdetail["expired_providers"] : array();
+		if ($strcode==="openai_key_expired" && count($arrexpired)==0) {
+			$arrexpired=array("openai");
+		}
+		foreach (array_keys(f_mcproviders()) as $strprovider) {
+			if (in_array($strprovider,$arrexpired,true)) {
+				$arrout[]=$strprovider;
+			}
+		}
+		return $arrout;
+	}
+}
+
 if (!function_exists('f_mcmodelicon')) {
 	function f_mcmodelicon($strmodel) {
 		//Purpose: The icon of a model in the settings, read from the words of its name, so that a

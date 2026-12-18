@@ -93,6 +93,12 @@ f_check("Anthropic only, embeddings",f_mcmissingproviders(array("detail"=>array(
 f_check("two providers, in order",f_mcmissingproviders(array("detail"=>array("error_code"=>"provider_key_required","missing_providers"=>array("google","anthropic")))),array("missing"=>array("google","anthropic"),"embeddings"=>false));
 f_check("another error is no key error",f_mcmissingproviders(array("error_code"=>"429")),array("missing"=>array(),"embeddings"=>false));
 
+echo "\nAn expired key\n";
+f_check("OpenAI expired",f_mcexpiredproviders(array("detail"=>array("error_code"=>"openai_key_expired","expired_providers"=>array("openai")))),array("openai"));
+f_check("OpenAI expired, no list",f_mcexpiredproviders(array("detail"=>array("error_code"=>"openai_key_expired"))),array("openai"));
+f_check("Google expired",f_mcexpiredproviders(array("detail"=>array("error_code"=>"provider_key_expired","expired_providers"=>array("google")))),array("google"));
+f_check("a missing key is no expired key",f_mcexpiredproviders(array("detail"=>array("error_code"=>"openai_key_required"))),array());
+
 echo "\nIcons and estimates\n";
 $arricons=array();
 foreach (array("gpt-6-sol","gpt-6.2-astra","gpt-6-luna-decisions","gemini-4-carbon","gemini-3.8-flash","gemini-3.5-flash-lite","gemini-3.1-pro-preview","claude-fable-5-2","claude-opus-5-5","claude-sonnet-5-5","claude-haiku-5-5","gemini-embedding-2","text-embedding-3-large") as $strmodel) {

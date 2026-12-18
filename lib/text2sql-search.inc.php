@@ -495,6 +495,20 @@ $lngmaxLength=150;
 				$strt2skeyerrorlinks=f_byokkeylinkshtml(f_byokrequestpage(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : ""),($arrt2skeyerror["embeddings"] ? array("openai","google") : $arrt2skeyerror["missing"]));
 			}
 		}
+		//The key came but the provider says it has expired: the API stopped at the first refusal,
+		//so the visitor reads one sentence that tells them to replace it, not the provider's error.
+		$arrt2sexpired=f_mcexpiredproviders($jsontext2sql);
+		if (count($arrt2sexpired)>0) {
+			$arrt2sexpirednames=array();
+			$arrt2sallproviders=f_mcproviders();
+			foreach ($arrt2sexpired as $strt2sexpiredprovider) {
+				$arrt2sexpirednames[]=$arrt2sallproviders[$strt2sexpiredprovider]["name"];
+			}
+			$strt2svisitorerror=sprintf(get_movie_string('lib_byok_key_expired'),implode(", ",$arrt2sexpirednames));
+			if (!empty($intbyok)) {
+				$strt2skeyerrorlinks=f_byokkeylinkshtml(f_byokrequestpage(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : ""),$arrt2sexpired);
+			}
+		}
 		if (!$intloadmore) {
 			if ($strt2svisitorerror!="") {
 				//In place of the answer, not under it: on a query that was refused or interrupted,
