@@ -47,15 +47,8 @@ function f_php_server_var($strvarname) {
 }
 
 
-//Set here the current version of the Text2SQL API
-$strtext2sqlapicolor="Blue";
-//$strtext2sqlapicolor="Green";
-
-//FALLBACK ONLY: the running version is read from GET / of each colour by
-//f_text2sqlapiversion(), cached five minutes. These two strings are used only when the API
-//cannot be reached, so they no longer need bumping on each deploy.
-$strtext2sqlapiblueversion="1.1.20";
-$strtext2sqlapigreenversion="1.1.19";
+//The API slot the pages call is fixed: T2S_API_LIVE_SLOT in lib/api-client.inc.php. There is no
+//colour to set here any more; the switch of the clients rewrites the slot's URL in .env.
 
 //The models of each task are no longer listed here. Since 2026-12-15 the settings and the search
 //read them from GET /models of the API (f_text2sqlmodelcatalogue(), lib/model-catalogue.inc.php):
@@ -4198,13 +4191,11 @@ function f_text2sqlapiversion($strcolor) {
 	//Purpose: Running version of one Text2SQL API colour, read from GET /
 	//Params:	$strcolor: "Blue" or "Green"
 	//Returns: "1.1.19"-style version: from this request's memo, else the five-minute file cache,
-	//			else the API itself, else the hand-written fallback above when the API is unreachable
+	//			else the API itself, else "" when the API is unreachable (the pages then show no version)
 	global $strtext2sqlapibluedomainurl;
 	global $strtext2sqlapigreendomainurl;
 	global $strtext2sqlapikeyname;
 	global $strtext2sqlapikeyvalue;
-	global $strtext2sqlapiblueversion;
-	global $strtext2sqlapigreenversion;
 	static $arrmemo=array();
 
 	$strcolor=($strcolor=="Blue" ? "Blue" : "Green");
@@ -4212,7 +4203,6 @@ function f_text2sqlapiversion($strcolor) {
 		return $arrmemo[$strcolor];
 	}
 	$strbaseurl=($strcolor=="Blue" ? $strtext2sqlapibluedomainurl : $strtext2sqlapigreendomainurl);
-	$strfallback=($strcolor=="Blue" ? $strtext2sqlapiblueversion : $strtext2sqlapigreenversion);
 	$strcachefile=f_apiversioncachefile($strcolor, $strbaseurl);
 	$strversion=f_apiversioncacheread($strcachefile, time());
 	if ($strversion=="" && $strbaseurl!="" && function_exists('curl_init')) {
@@ -4223,7 +4213,7 @@ function f_text2sqlapiversion($strcolor) {
 			CURLOPT_ENCODING => '',
 			CURLOPT_MAXREDIRS => 10,
 			//Short on purpose: the search page calls this on every load, and a colour that is
-			//down must cost it a second or two, not a hang. The fallback then takes over.
+			//down must cost it a second or two, not a hang. No version is then shown.
 			CURLOPT_CONNECTTIMEOUT => 2,
 			CURLOPT_TIMEOUT => 4,
 			CURLOPT_FOLLOWLOCATION => true,
@@ -4240,9 +4230,6 @@ function f_text2sqlapiversion($strcolor) {
 				f_apiversioncachewrite($strcachefile, $strversion);
 			}
 		}
-	}
-	if ($strversion=="") {
-		$strversion=$strfallback;
 	}
 	$arrmemo[$strcolor]=$strversion;
 	return $strversion;
@@ -4690,8 +4677,8 @@ if ($intbyok) {
 }
 $stropenaiapikey=$arrt2skeys["openai"];
 
-//The API colour is a choice of private mode only. Public and demo pages always call the default
-//slot written at the top of this file ($strtext2sqlapicolor), which the switch of the clients
+//The API slot is a choice of private mode only. Public and demo pages always call the live slot
+//(T2S_API_LIVE_SLOT, lib/api-client.inc.php), which the switch of the clients
 //moves to the live instance: the parameter and the cookie are ignored, wherever they are read.
 //A visitor who once picked the other slot would otherwise stay on it after a switch, on an
 //instance that is about to be restarted.

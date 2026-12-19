@@ -50,7 +50,7 @@ if ($strfeedbackapicolor==="" && isset($_COOKIE['apicolor'])) {
 	$strfeedbackapicolor=trim((string)$_COOKIE['apicolor']);
 }
 if ($strfeedbackapicolor!=="Blue" && $strfeedbackapicolor!=="Green") {
-	$strfeedbackapicolor=isset($strtext2sqlapicolor)?(string)$strtext2sqlapicolor:"Green";
+	$strfeedbackapicolor=T2S_API_LIVE_SLOT;
 }
 $strfeedbackurl=f_feedbackapiurl(
 	$strfeedbackapicolor,

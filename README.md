@@ -74,7 +74,7 @@ All three copies are listed in `.gitignore`.
 
 `f_env()`, in the secrets file, picks the credentials file from the host name of the request. The example ships with one environment; add a `case` and a second credentials file to run another one.
 
-A few settings are written in `lib/global-light.inc.php` itself and are meant to be edited there: the API colour in service (`$strtext2sqlapicolor`), the default model of each LLM task, and the name of the stylesheet.
+A few settings are written in `lib/global-light.inc.php` itself and are meant to be edited there: the default model of each LLM task, and the name of the stylesheet.
 
 ## URL prefixes
 
@@ -207,7 +207,7 @@ A prefix flagged `:byok` serves the public pages, but every question sent to the
 - **Each tab** posts to its own page (`openai-key.php`, `google-key.php`, `anthropic-key.php`), which checks the key with its provider through one free call that lists the models (Google answers 400 for an unknown key, the others 401). It then stores the key in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie, written once for each demo prefix: no script of the page can read it, it follows the visitor across the language switch between two demo prefixes (`/demo/:en:byok,/demo-fr/:fr:byok`), and it never travels to a regular prefix. It is a session cookie, or a 30-day one with *Remember on this device*. *Forget my key* removes it.
 - **On every request**, `lib/global-light.inc.php` reads the keys from their cookies (`t2sopenaikey`, `t2sgooglekey`, `t2santhropickey`), and `f_movietext2sqlsearch()` sends, in `X-OpenAI-Key`, `X-Google-Key` and `X-Anthropic-Key`, the key of each provider the chosen models need, and no other. A key is never logged, written or printed back into a page.
 - The three key pages answer 404 under any other prefix.
-- **What a demo visitor cannot choose.** The API colour is the one set in `lib/global-light.inc.php` (`$strtext2sqlapicolor`): the `apicolor` parameter and cookie are ignored and the colour switch is hidden. Fast mode stays available, billed to the visitor's key like the rest.
+- **What a demo visitor cannot choose.** The API is the live slot, `TEXT2SQL_API_BLUE_URL` (`T2S_API_LIVE_SLOT` in `lib/api-client.inc.php`): the `apicolor` parameter and cookie are ignored and the colour switch is hidden. Fast mode stays available, billed to the visitor's key like the rest.
 - **Two languages.** List one demo prefix per language (`/demo/:en:byok,/demo-fr/:fr:byok`): they link to each other with the flag at the top of every page and with the language switch of the footer, and the key follows the visitor from one to the other.
 - **One set of keys for the front and the voice agent.** The voice agent's own demo mode keeps the visitor's keys in cookies of the same names (`t2sopenaikey`, `t2sgooglekey`, `t2santhropickey`) and format, also `HttpOnly`. When both apps are served on one host given over to the demo (the front under `/en/` and `/fr/` flagged `:byok`, the voice agent at the root), set `T2S_BYOK_COOKIE_PATH=/` here and `OPENAI_KEY_COOKIE_PATH=/` in the voice agent: the cookie is then written at `/` by both, and the visitor types the key once and forgets it once. Do not set it on a host that also serves regular or private prefixes, where the key would travel with requests that do not need it.
 

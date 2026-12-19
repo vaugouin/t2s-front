@@ -30,7 +30,7 @@ case "Blue":
 case "Green":
 	break;
 default:
-	$strapicolor=$strtext2sqlapicolor;
+	$strapicolor=T2S_API_LIVE_SLOT;
 	break;
 }
 //The model of every task, read and saved exactly as the search reads it (f_text2sqlmodelstate(),
@@ -115,16 +115,16 @@ if ($strreturnurl=="") {
 	echo "</select>";
 
 	//Private mode: every API instance, by name, with its state and the one the front end uses
-	//(the instance behind the default slot, $strtext2sqlapicolor). Picking that one stores the slot
+	//(the instance behind the live slot, T2S_API_LIVE_SLOT). Picking that one stores the slot
 	//itself, so the choice follows the next switch of the clients instead of staying on a name.
 	if ($intprivate && empty($intbyok) && count($arrtext2sqlapiinstances)>0) {
-		$strliveinstance=f_text2sqlapiinstance($strtext2sqlapicolor);
+		$strliveinstance=f_text2sqlapiinstance(T2S_API_LIVE_SLOT);
 		$strcurrentinstance=($strtext2sqlapiinstancechosen!="" ? $strtext2sqlapiinstancechosen : f_text2sqlapiinstance($strapicolor));
 		echo "<div style=\"margin-top:8px;\"><strong>API instance</strong></div>";
 		foreach ($arrtext2sqlapiinstances as $strname=>$strurl) {
 			$stranswering=f_text2sqlapiinstanceaturl($strurl);
 			$intlive=($strliveinstance!="" && $strname===$strliveinstance);
-			$strvalue=($intlive ? $strtext2sqlapicolor : "instance-".$strname);
+			$strvalue=($intlive ? T2S_API_LIVE_SLOT : "instance-".$strname);
 			$intchecked=($strcurrentinstance!="" && $strname===$strcurrentinstance);
 			$strport=(string)parse_url($strurl,PHP_URL_PORT);
 			$strstate="";
@@ -152,8 +152,8 @@ if ($strreturnurl=="") {
 	} elseif (!$intprivate || !empty($intbyok)) {
 		//Read-only: the instance and version that answer on the default slot, the only one these
 		//pages call. Nothing to choose, but a visitor reporting a result can say which API gave it.
-		$strservedinstance=f_text2sqlapiinstance($strtext2sqlapicolor);
-		$strservedversion=f_text2sqlapiversion($strtext2sqlapicolor);
+		$strservedinstance=f_text2sqlapiinstance(T2S_API_LIVE_SLOT);
+		$strservedversion=f_text2sqlapiversion(T2S_API_LIVE_SLOT);
 		echo "<div style=\"margin-top:8px;\"><strong>API</strong></div>";
 		echo "<div style=\"margin:4px 0;\">";
 		if ($strservedinstance!="") {
@@ -173,7 +173,7 @@ if ($strreturnurl=="") {
 		echo "<input type=\"radio\" name=\"apicolor\" value=\"".htmlspecialchars($strcolor,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')."\"".($intchecked?" checked":"")."> ";
 		//The slot's name, and the instance that answers on it with its own dot
 		$strinstance=f_text2sqlapiinstance($strcolor);
-		echo f_apiinstancechip($strinstance)." ".htmlspecialchars($strcolor,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').($strinstance!="" ? " (".htmlspecialchars($strinstance,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').")" : "").($strcolor===$strtext2sqlapicolor?$strdefaulttag:"");
+		echo f_apiinstancechip($strinstance)." ".htmlspecialchars($strcolor,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').($strinstance!="" ? " (".htmlspecialchars($strinstance,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').")" : "").($strcolor===T2S_API_LIVE_SLOT?$strdefaulttag:"");
 		echo "</label>";
 	}
 

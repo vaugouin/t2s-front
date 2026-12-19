@@ -224,7 +224,7 @@ case "Blue":
 case "Green":
 	break;
 default:
-	$strapicolor=$strtext2sqlapicolor;
+	$strapicolor=T2S_API_LIVE_SLOT;
 	break;
 }
 //The model of every task: the request, else the cookie, checked against GET /models of the API and
@@ -298,7 +298,7 @@ $lngmaxLength=150;
 	//Every record of the page comes from the API
 	if (!$intloadmore) {
 		$strh1extra="<a href=\"text2sql-settings.php\" alt=\"".get_movie_string('lib_text2sql_settings')."\" title=\"".get_movie_string('lib_text2sql_settings')."\" class=\"no-hover\">⚙️</a>";
-		//No colour switch in the demo mode: the colour is the one set in global-light.inc.php
+		//No slot switch in the demo mode: the slot is T2S_API_LIVE_SLOT (lib/api-client.inc.php)
 		//The dot is the colour of the instance that answers on the slot (blue, green, violet or
 		//brown, read from GET / of the API), not the slot's own name: either slot may point at any
 		//of the four instances. The link still flips the slot.

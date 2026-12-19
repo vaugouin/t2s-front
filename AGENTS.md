@@ -166,7 +166,8 @@ The models of each task are never listed in this repository: they come from `GET
 
 - **Keys.** A question sends the key of each provider its models need, and no other (`f_mckeyheaders()`); the vision model and its key go only with an image. Public mode sends the site's OpenAI key alone, never its Google or Anthropic key. Anthropic has no embeddings model: an Anthropic key alone is stopped before the API call, with a sentence asking for an OpenAI or a Google key.
 - Each parameter (and `image_ref`) is added to the API payload only when it is not empty, so the API applies its own default and the front can talk to an API version that predates the parameter (one without `GET /models` gets no model and the OpenAI key alone). Do not turn this into "always send the key".
-- The API version is read with `f_text2sqlapiversion($strcolor)`; the two version strings in `global-light.inc.php` are only its fallback.
+- The API version is read with `f_text2sqlapiversion($strcolor)`; when the API does not answer it returns "" and no version is shown (the hand-written fallback strings were removed).
+- The pages call one slot, `T2S_API_LIVE_SLOT` (`lib/api-client.inc.php`), always `TEXT2SQL_API_BLUE_URL`: there is no API colour to set in the code. Pointing the front at another instance is a change of that URL in `.env`, which the operator's switch script makes for every client at once.
 - A model the API no longer lists is silently reset to the default of the first provider with a key; one whose provider has no key is reset too, with a line that says so. When a model change appears to do nothing, check `GET /models` and the keys first.
 
 ## Picture-based search

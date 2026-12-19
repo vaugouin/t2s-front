@@ -8,8 +8,7 @@
  *
  * Loadable on its own: nothing runs when this file is included, so test/api-client-test.php
  * covers the URL building, the reading of an answer and the paging without a network. Only
- * f_apiget() opens a connection, and it reads its settings (the two URL slots, the default
- * slot, the key header) from the globals that lib/global-light.inc.php sets.
+ * f_apiget() opens a connection, and it reads its settings (the two URL slots, the key header) from the globals that lib/global-light.inc.php sets.
  *
  * The base URL is resolved at each call, never kept in a constant: switching the API to another
  * instance is a change of .env, and the next request must follow it.
@@ -23,6 +22,14 @@ define('T2S_API_ROWS_PER_PAGE', 5000);
 //Pages read at most for one list: far above what the longest list of the site needs, it
 //stops a loop if the API ever answered a total it cannot serve.
 define('T2S_API_MAX_PAGES', 200);
+
+//The slot every public and demo page calls: TEXT2SQL_API_BLUE_URL of the .env. The switch of the
+//clients rewrites that URL to the instance in service, whatever its colour, so the slot's name
+//says nothing about the instance behind it. The other slot (TEXT2SQL_API_GREEN_URL) serves private
+//mode only: trying a reserve instance before the clients are switched to it.
+//It replaced an editable colour variable on 2026-12-19: that variable stayed "Blue" for months
+//while the API in service was green or brown, and misled whoever read it.
+define('T2S_API_LIVE_SLOT', 'Blue');
 
 function f_apirequestlong($strname) {
 	//Purpose: A positive integer parameter of the request (the identifier of a record)
@@ -148,11 +155,10 @@ function f_apipagesneeded($lngtotal,$lngreturned,$lngrowsperpage=T2S_API_ROWS_PE
 
 function f_apibaseurl() {
 	//Purpose: Base URL of the API instance the current request reads its records from
-	//Returns: The URL of the default slot ($strtext2sqlapicolor). In private mode, when an
+	//Returns: The URL of the live slot (T2S_API_LIVE_SLOT). In private mode, when an
 	//			instance was chosen by name on the settings page, the Green slot, which
 	//			lib/global-light.inc.php has pointed at that instance: a reserve instance can
 	//			then be tried on the record pages before the clients are switched to it.
-	global $strtext2sqlapicolor;
 	global $strtext2sqlapibluedomainurl;
 	global $strtext2sqlapigreendomainurl;
 	global $strtext2sqlapiinstancechosen;
@@ -160,7 +166,7 @@ function f_apibaseurl() {
 	if (isset($strtext2sqlapiinstancechosen) && $strtext2sqlapiinstancechosen!="") {
 		return (string)$strtext2sqlapigreendomainurl;
 	}
-	return (string)((isset($strtext2sqlapicolor) && $strtext2sqlapicolor=="Green") ? $strtext2sqlapigreendomainurl : $strtext2sqlapibluedomainurl);
+	return (string)(T2S_API_LIVE_SLOT=="Green" ? $strtext2sqlapigreendomainurl : $strtext2sqlapibluedomainurl);
 }
 
 function f_apiget($strpath,$arrquery=array(),&$inthttpcode=0,&$strerror="") {

@@ -23,7 +23,7 @@ if ($intsamplescolorchoice) {
 	}
 }
 if ($strapicolor!="Blue" && $strapicolor!="Green") {
-	$strapicolor=$strtext2sqlapicolor;
+	$strapicolor=T2S_API_LIVE_SLOT;
 }
 //"showcase" is what the voice-agent reads; "sample" is the wider IS_SAMPLE set of the search page.
 $strsampleset=strtolower(trim(f_apirequeststring("set",200)));

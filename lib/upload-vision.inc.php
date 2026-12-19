@@ -45,7 +45,7 @@ if ($strvisionapicolor==="" && isset($_COOKIE['apicolor'])) {
 	$strvisionapicolor=trim((string)$_COOKIE['apicolor']);
 }
 if ($strvisionapicolor!=="Blue" && $strvisionapicolor!=="Green") {
-	$strvisionapicolor=isset($strtext2sqlapicolor)?(string)$strtext2sqlapicolor:"Green";
+	$strvisionapicolor=T2S_API_LIVE_SLOT;
 }
 $strvisionapibaseurl=f_visionapibaseurl(
 	$strvisionapicolor,
