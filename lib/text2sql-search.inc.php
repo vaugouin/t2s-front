@@ -246,14 +246,12 @@ if ($intapicolorset) {
 	$_COOKIE['apicolor']=$strapicolor;
 }
 $strrenderalt=($strrender=="grid"?"card":"grid");
-$strapicoloralt=($strapicolor=="Blue"?"Green":"Blue");
 $arrurlparsed=parse_url($_SERVER['REQUEST_URI']);
 $arrurlquery=array();
 if (isset($arrurlparsed['query'])) {
 	parse_str($arrurlparsed['query'],$arrurlquery);
 }
 $arrurlquery['render']=$strrenderalt;
-//$arrurlquery['apicolor']=$strapicoloralt;
 $strrenderalturl=(isset($arrurlparsed['path'])?$arrurlparsed['path']:'').(count($arrurlquery)>0?"?".http_build_query($arrurlquery):"").(isset($arrurlparsed['fragment'])?"#".$arrurlparsed['fragment']:'');
 
 $intloadmore=(f_t2ssearchrequest("loadmore")=="1");
@@ -298,16 +296,13 @@ $lngmaxLength=150;
 	//Every record of the page comes from the API
 	if (!$intloadmore) {
 		$strh1extra="<a href=\"text2sql-settings.php\" alt=\"".get_movie_string('lib_text2sql_settings')."\" title=\"".get_movie_string('lib_text2sql_settings')."\" class=\"no-hover\">⚙️</a>";
-		//No slot switch in the demo mode: the slot is T2S_API_LIVE_SLOT (lib/api-client.inc.php)
-		//The dot is the colour of the instance that answers on the slot (blue, green, violet or
-		//brown, read from GET / of the API), not the slot's own name: either slot may point at any
-		//of the four instances. The link still flips the slot.
-		if (empty($intbyok) && ($strapicolor=="Blue" || $strapicolor=="Green")) {
-			$strslotalt=($strapicolor=="Blue" ? "Green" : "Blue");
-			$strcoloralturl="index.php?search=".urlencode($strsearch)."&amp;apicolor=".$strslotalt;
+		//Private mode only: a dot in the colour of the instance that answers (blue, green, violet or
+		//brown, read from GET / of the API). It is not a link: the two URL slots are no longer
+		//switched from the page, since a front on another slot than the other clients runs other
+		//code. Another instance is picked by name on the settings page.
+		if (!empty($intprivate) && empty($intbyok)) {
 			$strinstance=f_text2sqlapiinstance($strapicolor);
-			$strcolortitle=get_movie_string($strapicolor=="Blue" ? 'lib_t2s_api_blue_to_green' : 'lib_t2s_api_green_to_blue')." (".($strinstance!="" ? $strinstance : "?").")";
-			$strh1extra.=" <a href=\"".$strcoloralturl."\" alt=\"".f_htmlattr($strcolortitle)."\" title=\"".f_htmlattr($strcolortitle)."\" class=\"no-hover\">".f_apiinstancechip($strinstance)."</a>";
+			$strh1extra.=" <span title=\"".f_htmlattr("API ".($strinstance!="" ? $strinstance : "?"))."\">".f_apiinstancechip($strinstance)."</span>";
 		}
 		f_headerdisplay($strsearch." ".get_movie_string('lib_text2sql_search'),$strh1extra);
 		echo "<form method=\"GET\" name=\"frmmain\" id=\"frmmain\">";
@@ -333,14 +328,14 @@ $lngmaxLength=150;
 		echo "</div>";
 		//No name attribute on the two file inputs: the form is a GET form and must stay one, so the
 		//bytes leave outside it, in JavaScript, before the question is submitted. Turning the form
-		//into a POST multipart would break every shareable ?search=... URL, the colour switch and
+		//into a POST multipart would break every shareable ?search=... URL and
 		//the whole pagination.
 		echo "<input type=\"file\" id=\"searchImageFileLibrary\" accept=\"image/*\" style=\"display:none;\">";
 		echo "<input type=\"file\" id=\"searchImageFileCamera\" accept=\"image/*\" capture=\"environment\" style=\"display:none;\">";
 		echo "<input type=\"hidden\" name=\"imageref\" id=\"searchImageRef\" value=\"".f_htmlattr($strimageref)."\">";
 		echo "</div>";
 		//The thumbnail is served back through the shim rather than kept in the page, so it survives
-		//a page load, a pagination click and a colour switch. A purged image fails on the <img>,
+		//a page load and a pagination click. A purged image fails on the <img>,
 		//which the script turns into the retention sentence.
 		echo "<div id=\"searchImageStatus\" style=\"display:".($strimageref!=""?"flex":"none")."; align-items:center; gap:8px; margin-top:6px;\">";
 		echo "<img id=\"searchImagePreview\" alt=\"".f_htmlattr(get_movie_string('lib_t2s_image_alt'))."\"".($strimageref!=""?" src=\"".f_htmlattr($strvisionshimurl."?imageref=".rawurlencode($strimageref)."&apicolor=".rawurlencode($strapicolor))."\"":"")." style=\"display:".($strimageref!=""?"inline-block":"none")."; max-height:56px; max-width:56px; border-radius:4px;\">";

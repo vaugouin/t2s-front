@@ -144,12 +144,10 @@ if ($strreturnurl=="") {
 		}
 	}
 
-	//Public and demo modes: no colour choice (global-light.inc.php ignores it). Private mode lists
-	//the instances above, or the two slots when no instance list is configured.
-	$arrcolors=($intprivate && empty($intbyok) && count($arrtext2sqlapiinstances)==0 ? array("Blue","Green") : array());
-	if (count($arrcolors)>0) {
-		echo "<div style=\"margin-top:8px;\"><strong>API color</strong></div>";
-	} elseif (!$intprivate || !empty($intbyok)) {
+	//Public and demo modes: no choice (global-light.inc.php ignores apicolor). Private mode lists
+	//the instances above. There is no Blue/Green slot choice any more: a front on another slot
+	//than the other clients would run other code.
+	if (!$intprivate || !empty($intbyok)) {
 		//Read-only: the instance and version that answer on the default slot, the only one these
 		//pages call. Nothing to choose, but a visitor reporting a result can say which API gave it.
 		$strservedinstance=f_text2sqlapiinstance(T2S_API_LIVE_SLOT);
@@ -166,15 +164,6 @@ if ($strreturnurl=="") {
 			echo "<em style=\"opacity:0.7;\">".get_movie_string('lib_settings_not_answering')."</em>";
 		}
 		echo "</div>";
-	}
-	foreach ($arrcolors as $strcolor) {
-		$intchecked=($strapicolor===$strcolor);
-		echo "<label style=\"display:block; margin:4px 0;\">";
-		echo "<input type=\"radio\" name=\"apicolor\" value=\"".htmlspecialchars($strcolor,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')."\"".($intchecked?" checked":"")."> ";
-		//The slot's name, and the instance that answers on it with its own dot
-		$strinstance=f_text2sqlapiinstance($strcolor);
-		echo f_apiinstancechip($strinstance)." ".htmlspecialchars($strcolor,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').($strinstance!="" ? " (".htmlspecialchars($strinstance,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').")" : "").($strcolor===T2S_API_LIVE_SLOT?$strdefaulttag:"");
-		echo "</label>";
 	}
 
 	//The keys of the demo mode: which are stored, and where to add, change or forget each one.
