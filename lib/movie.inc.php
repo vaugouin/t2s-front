@@ -482,6 +482,11 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 			ob_start();
 			f_apineighbourcards($rstempmovie['recommendations'] ?? array(),"movie","lib_movie_tmdb_recommendations");
 			echo f_moviesectionwrap("tmdb-reco","👍",ob_get_clean());
+			//The movies that share the most topics with this one, computed every day from the topics
+			//of both films, sequels of the same saga left out (the collection block shows them)
+			ob_start();
+			f_apineighbourcards($rstempmovie['like'] ?? array(),"movie","lib_movie_t2s_like");
+			echo f_moviesectionwrap("t2s-like","🧬",ob_get_clean());
 			//When this film is itself a source work, the works adapted from it, films then series.
 			//Kept before the page.beforefooter hook, which runs once every card is rendered.
 			ob_start();
