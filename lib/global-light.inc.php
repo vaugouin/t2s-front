@@ -3958,6 +3958,17 @@ function f_text2sqlfallbackhtml($arrfallbacks) {
 	return $strhtml;
 }
 
+function f_text2sqlclientlabel() {
+	//Returns: the name this site gives itself to the API: t2s-front, t2s-front-private or
+	//t2s-front-demo (the visitor's own keys). Demo is read first: a demo prefix may also be private.
+	global $intprivate;
+	global $intbyok;
+	if (!empty($intbyok)) {
+		return "t2s-front-demo";
+	}
+	return (!empty($intprivate) ? "t2s-front-private" : "t2s-front");
+}
+
 function f_movietext2sqlsearch($strsearch, $strquestionhashed="", $lngpage=1, $streemodel="", $strt2smodel="", $strcomplexmodel="", $strresultentitymodel="", $stranswermodel="", $strimageref="", $strvisionmodel="", $strembeddingmodel="") {
 	global $intdebug;
 	global $strapicolor;
@@ -4075,7 +4086,10 @@ function f_movietext2sqlsearch($strsearch, $strquestionhashed="", $lngpage=1, $s
 		CURLOPT_HTTPHEADER => array_merge(array(
 			$strtext2sqlapikeyname.": ".$strtext2sqlapikeyvalue,
 			"Content-Type: application/json",
-			"Content-Length: " . strlen($json_payload)
+			"Content-Length: " . strlen($json_payload),
+			//The API writes this label on the cache rows it stores, so that the cost and the origin of
+			//an answer can be told per site mode. It grants nothing; an older API ignores it.
+			"X-T2S-Client: ".f_text2sqlclientlabel()
 		), $arrkeyheaders),
 		CURLOPT_HEADERFUNCTION => function($curl,$strheader) use (&$arrresponseheaders) {
 			$lngheaderlen=strlen($strheader);
