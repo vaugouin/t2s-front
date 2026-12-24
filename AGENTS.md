@@ -94,7 +94,7 @@ The lead picture of `movie`, `serie` and `person`, and the backdrop at the foot 
 
 ## Long lists of a record sheet: 50 rows a page
 
-The sheets whose lists can run to thousands of rows (`technical`, `t2stopic`, `death`, `award`, `nomination`, `movement`, `t2scollection`, `t2slist`, `group`, `sourcework`, `collection`, `list`) ask the API for one page of 50 rows per list, through `lib/api-list-pagination.inc.php` (`f_apilistpage`): the record is asked with `rows_per_page = T2S_API_LIST_ROWS_PER_PAGE` and carries page 1, another page is read alone, and each list has its own URL parameter (`movie_page`, `serie_page`, `person_page`). Do not go back to `f_apicollectionall` on such a sheet: reading a whole list in pages of 5000 rows on every view loaded the database (a colour format counts some 27,000 films).
+The sheets whose lists can run to thousands of rows (`technical`, `t2stopic`, `death`, `occupation`, `award`, `nomination`, `movement`, `t2scollection`, `t2slist`, `group`, `sourcework`, `collection`, `list`) ask the API for one page of 50 rows per list, through `lib/api-list-pagination.inc.php` (`f_apilistpage`): the record is asked with `rows_per_page = T2S_API_LIST_ROWS_PER_PAGE` and carries page 1, another page is read alone, and each list has its own URL parameter (`movie_page`, `serie_page`, `person_page`). Do not go back to `f_apicollectionall` on such a sheet: reading a whole list in pages of 5000 rows on every view loaded the database (a colour format counts some 27,000 films).
 
 ## Stylesheet cache-busting
 
@@ -122,7 +122,7 @@ No page displays a TMDb rating or vote count. The `echo` lines of `VOTE_AVERAGE`
 
 ## Detail pages: collapsible sections
 
-`movie`, `serie`, `season`, `episode`, `person` and every entity page (one record: award, character, collection, company, death, genre, group, job, keyword, language, list, location, movement, network, nomination, provider, source work, technical property, topic, T2S list and collection) render their blocks as `<details>` accordions with an icon anchor bar (`lib/movie-sections.inc.php`, usage in its header comment). On an entity page, the `<h1>` and the lead images stay above the sections; an `info` section comes first, Wikidata and Wikipedia last. A new entity page follows the same shape (`lib/movement.inc.php` is the shortest example).
+`movie`, `serie`, `season`, `episode`, `person` and every entity page (one record: award, character, collection, company, death, genre, group, job, keyword, language, list, location, movement, network, nomination, occupation, provider, source work, technical property, topic, T2S list and collection) render their blocks as `<details>` accordions with an icon anchor bar (`lib/movie-sections.inc.php`, usage in its header comment). On an entity page, the `<h1>` and the lead images stay above the sections; an `info` section comes first, Wikidata and Wikipedia last. A new entity page follows the same shape (`lib/movement.inc.php` is the shortest example).
 
 - The order of the sections is data (the array given to `f_moviesectionreset()`), not code position. Each section is buffered on its own: no unbalanced `ob_start()` across two section openers, no `exit` inside the buffered zone.
 - Shared blocks are wrapped with `f_moviesectionwrap($id,$icon,$html,$label=null)`; an empty output creates no accordion.

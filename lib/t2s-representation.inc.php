@@ -473,7 +473,7 @@ function f_t2srep_entity_routes() {
 		"ID_TECHNICAL"=>"technical.php?technicalid=", "ID_LOCATION"=>"location.php?locationid=",
 		"ID_GENRE"=>"genre.php?genreid=", "ID_AWARD"=>"award.php?awardid=",
 		"ID_NOMINATION"=>"nomination.php?nominationid=", "ID_DEATH"=>"death.php?deathid=",
-		"ID_SOURCE_WORK"=>"sourcework.php?sourceworkid=",
+		"ID_SOURCE_WORK"=>"sourcework.php?sourceworkid=", "ID_OCCUPATION"=>"occupation.php?occupationid=",
 	);
 }
 

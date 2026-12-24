@@ -147,9 +147,8 @@ include_once(__DIR__."/api-work-blocks.inc.php");
 			if ($strpersoncountryofbirth != "") {
 				echo "<p><strong>".get_movie_string('lib_person_country_of_birth').":</strong> ".$strpersoncountryofbirth."</p>";
 			}
-			//Occupations from Wikidata (P106), the most significant first. No occupation page
-			//exists on the site, so each name links to its Wikidata item.
-			$strt2soccupations=f_apinamedlinks($rstempperson['occupations'] ?? array(),"OCCUPATION_NAME","ID_WIKIDATA","https://www.wikidata.org/wiki/",true);
+			//Occupations from Wikidata (P106), the most significant first
+			$strt2soccupations=f_apinamedlinks($rstempperson['occupations'] ?? array(),"OCCUPATION_NAME","ID_OCCUPATION","occupation.php?occupationid=",true);
 			if ($strt2soccupations!="") {
 				echo "<p><strong>".get_movie_string('lib_person_occupations').":</strong> ".$strt2soccupations."</p>";
 			}
