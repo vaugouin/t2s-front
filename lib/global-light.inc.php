@@ -4553,9 +4553,6 @@ function f_headerdisplay($strtitle="",$strh1extra="",$arrsocial=array(),$strhead
 	echo "<div id=\"burgeroverlay\" class=\"burger-overlay\" onclick=\"f_burgerclose()\"></div>";
 	echo "<nav id=\"burgermenu\" class=\"burger-menu\" aria-label=\"".f_htmlattr(get_movie_string('lib_home_menu'))."\">";
 	echo "<a href=\"index.php\">".get_movie_string('lib_menu_home_search')."</a>";
-	echo "<a href=\"person-search.php\">".get_movie_string('lib_person_search')."</a>";
-	echo "<a href=\"movie-search.php\">".get_movie_string('lib_movie_search')."</a>";
-	echo "<a href=\"serie-search.php\">".get_movie_string('lib_serie_search')."</a>";
 	$strmenuurl=f_privatepageurl("wikidata-query");
 	if ($strmenuurl!="") {
 		echo "<a href=\"".$strmenuurl."\">".get_movie_string('lib_menu_wikidata')."</a>";

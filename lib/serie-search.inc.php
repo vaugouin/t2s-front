@@ -1,4 +1,9 @@
 <?php
+//Every search of this page is a call to TMDb with the token of the site: private mode only (HTTP
+//403 elsewhere), so that a public visitor or a robot cannot spend it. No link of the core leads
+//here: a plugin adds the entry to the menu, which it can only do in private mode.
+include_once(__DIR__."/private-mode.inc.php");
+f_privatemoderequire();
 ini_set('memory_limit', -1);
 ini_set('max_execution_time',-1);
 

@@ -56,6 +56,7 @@ The URL prefix decides everything, and the prefixes are configuration: `T2S_URL_
 - A hook call costs one array lookup when nobody listens. An HTML hook is always `echo f_pluginhtml("<name>",array(...));`, with what the call site knows in the context array. A hook is named after the place where it fires, never after who listens, and its context carries the type and the identifier of the record: a column that only a plugin displays is read by that plugin, not selected by the core. Every hook is listed in `README.md`; `test/plugins-test.php` fails for a hook that is not. A new hook needs its row there.
 - `f_movielistdisplay` and `f_serielistdisplay` are called positionally from about thirty places: a hook there builds its context from the existing arguments, no parameter is added.
 - **The read-write account.** No core page writes to the database on its own. The account is asked for in two places: `lib/plugin-page.inc.php`, for a plugin page registered with `"readwrite"=>true`, and `lib/text2sql-search.inc.php`, when a plugin answers the `request.readwrite` filter. Both call `f_privatemoderequire()` just before `$intdbreadwrite=true`, and `global-light.inc.php` calls it again before the credentials are loaded. `f_privatemoderequire()` answers HTTP 403 and exits when the request is not under a private prefix. `test/private-mode-test.php` fails when another file sets `$intdbreadwrite=true`; update its expected list in the same commit as a legitimate addition.
+- **TMDb API searches.** `movie-search`, `serie-search` and `person-search` spend the TMDb token of the site: each calls `f_privatemoderequire()` before anything else, and their menu entries come from a plugin. `test/private-mode-test.php` checks both.
 - `html/app/x.php` (`lib/plugin-page.inc.php`) is the only entry point of the plugin pages and static files. It answers HTTP 404 outside private mode and for anything that is not registered, so that a public visitor cannot tell an absent plugin from a present one. File names never come from the request: the request names a plugin and a page, the registry holds the paths, and `f_pluginfileinside()` refuses whatever resolves outside the plugin folder.
 
 ## The host-based `f_env()` switch
@@ -212,7 +213,6 @@ The search page never prints the API field `error` above the fold for the three 
 ## Known dead ends
 
 - `movie.inc.php` and `serie.inc.php` link production countries to `country.php`, which does not exist.
-- `lib/about.inc.php` is a long descriptive page written for one deployment: it still describes pages and tools that are not part of this repository.
 
 ## Time zone
 

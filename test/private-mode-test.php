@@ -187,6 +187,17 @@ f_check("global-light: second lock present",$lngposlock!==false,true);
 f_check("global-light: second lock before the credentials are loaded",$lngposlock!==false && $lngpossecrets!==false && $lngposlock<$lngpossecrets,true);
 f_check("global-light: credentials before the connection",$lngpossecrets!==false && $lngposconnect!==false && $lngpossecrets<$lngposconnect,true);
 
+echo "\nTMDb API searches\n";
+//Each search spends the TMDb token of the site: refused in public before anything is loaded, and
+//absent from the menu of the core.
+foreach (array("movie-search","serie-search","person-search") as $strname) {
+	$strsource=file_get_contents(__DIR__."/../lib/".$strname.".inc.php");
+	$lngposguard=strpos($strsource,"\nf_privatemoderequire();");
+	$lngposglobal=strpos($strsource,'include(__DIR__."/global-light.inc.php");');
+	f_check($strname.": guard before global-light",$lngposguard!==false && $lngposglobal!==false && $lngposguard<$lngposglobal,true);
+	f_check($strname.": no link in the core menu",strpos($strgloballight,$strname.".php"),false);
+}
+
 echo "\nNo folder name in the code\n";
 //The prefixes live in the configuration. A literal prefix in a page would be a second source of truth.
 $strprivatemode=file_get_contents(__DIR__."/../lib/private-mode.inc.php");
