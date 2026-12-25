@@ -11,8 +11,8 @@
  *
  * Pinned here: the shape of a key, the cookie read back, the cookie path that keeps the key inside
  * its prefix, the return URL that never leaves the folder (no open redirect), and the wiring of
- * global-light (the site's key is never used in the demo mode) and of the search page (no API
- * call without a key).
+ * global-light (the site's key is never used in the demo mode) and of the search page (without a
+ * key, only the API's cache is read).
  */
 
 require_once(__DIR__."/../lib/byok.inc.php");
@@ -117,11 +117,19 @@ f_check("global-light replaces the site's keys with the visitor's in the demo mo
 f_check("public mode sends no Google nor Anthropic key of the site",strpos($strgloballight,"} else {\n\t\$arrt2skeys=array(\"openai\"=>(string)\$stropenaiapikey,\"google\"=>\"\",\"anthropic\"=>\"\");")!==false,true);
 f_check("the search call sends only the keys its models need",strpos($strgloballight,"\$arrkeyheaders=f_mckeyheaders(\$arrsentmodels,\$arrt2skeys);")!==false,true);
 $strsearch=file_get_contents(__DIR__."/../lib/text2sql-search.inc.php");
-$lngposgate=strpos($strsearch,'!empty($intbyok) && count($arrt2smodelstate["providers"])==0');
+$lngposcached=strpos($strsearch,'f_movietext2sqlsearch(htmlspecialchars_decode($strsearch,ENT_QUOTES),$strquestionhashed,$lngpage)');
+$lngposgate=strpos($strsearch,'if ($intt2skeyneeded && count($arrt2smodelstate["providers"])==0)');
 $lngposcall=strpos($strsearch,'$arrtext2sql=f_movietext2sqlsearch(');
 f_check("demo mode ignores the colour parameter and cookie",strpos($strgloballight,"unset(\$_GET['apicolor'],\$_POST['apicolor'],\$_REQUEST['apicolor'],\$_COOKIE['apicolor']);")!==false,true);
 f_check("no model list is kept in the front",strpos($strgloballight,"\$arrallowedmodels=array(")===false,true);
-f_check("the search page asks for a key before it can call the API",$lngposgate!==false && $lngposcall!==false && $lngposgate<$lngposcall,true);
+f_check("without a key, the cache is asked first, with no model and no key, then the key form",$lngposcached!==false && $lngposgate!==false && $lngposcall!==false && $lngposcached<$lngposgate && $lngposgate<$lngposcall,true);
+f_check("a picture without a key never reaches the API",strpos($strsearch,'if ($intt2scacheonly && $strimageref!="") {')!==false && strpos($strsearch,'if ($intt2scacheonly && $strimageref!="") {')<$lngposcached,true);
+f_check("no key: cache only",f_byokcacheonly(1,array("providers"=>array(),"embeddingsblocked"=>false)),true);
+f_check("an Anthropic key alone: cache only",f_byokcacheonly(1,array("providers"=>array("anthropic"),"embeddingsblocked"=>true)),true);
+f_check("an OpenAI key: every question",f_byokcacheonly(1,array("providers"=>array("openai"),"embeddingsblocked"=>false)),false);
+f_check("outside the demo mode: every question",f_byokcacheonly(0,array("providers"=>array(),"embeddingsblocked"=>false)),false);
+f_check("the samples of the home page are filtered without a key",strpos((string)file_get_contents(__DIR__."/../lib/text2sql-samples.inc.php"),'$arrsamplesquery["cached"]="true";')!==false,true);
+f_check("the samples page is filtered without a key",strpos((string)file_get_contents(__DIR__."/../lib/samples.inc.php"),'$strerror, $intsamplescached);')!==false,true);
 $strupload=file_get_contents(__DIR__."/../lib/upload-vision.inc.php");
 f_check("the upload shim refuses a demo visitor without a key",strpos($strupload,'!empty($intbyok) && count(f_mckeyproviders($arrt2skeys))==0')!==false,true);
 f_check("the embeddings gate comes before the API call",strpos($strsearch,'$arrt2smodelstate["embeddingsblocked"]')!==false && strpos($strsearch,'$arrt2smodelstate["embeddingsblocked"]')<$lngposcall,true);

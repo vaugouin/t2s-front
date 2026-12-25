@@ -119,6 +119,21 @@ if (!function_exists('f_byokcookiepaths')) {
 	}
 }
 
+if (!function_exists('f_byokcacheonly')) {
+	function f_byokcacheonly($intbyok,$arrmodelstate) {
+		//Purpose: Tell whether this visitor can only read answers the API already holds in its cache:
+		//			demo mode, and no key at all, or none that can pay for the embeddings (an
+		//			Anthropic key alone). The pages then list only the samples of the cache.
+		//Params:	$intbyok: 1 under a demo prefix
+		//			$arrmodelstate: f_text2sqlmodelstate(), read for "providers" and "embeddingsblocked"
+		//Returns: true or false; always false outside the demo mode
+		if (empty($intbyok)) {
+			return false;
+		}
+		return (count((array)($arrmodelstate["providers"] ?? array()))==0 || !empty($arrmodelstate["embeddingsblocked"]));
+	}
+}
+
 if (!function_exists('f_byoksamesiterequest')) {
 	function f_byoksamesiterequest($arrserver) {
 		//Purpose: Was this POST sent by a page of this very site? A form on another site can post

@@ -4312,12 +4312,13 @@ function f_text2sqlapiinstanceaturl($strbaseurl, $strcachekey="") {
 	return $strinstance;
 }
 
-function f_text2sqlsamples($strcolor,$strlang="en", $strset="showcase", &$inthttpcode=0, &$strerror="") {
+function f_text2sqlsamples($strcolor,$strlang="en", $strset="showcase", &$inthttpcode=0, &$strerror="", $intcached=false) {
 	//Purpose: Reads GET /samples on one colour of the Text2SQL API, as the voice-agent showcase does
 	//Params:	$strcolor: "Blue" or "Green"
 	//			$strlang: ui_language sent to the API ("en" or "fr")
 	//			$strset: "showcase" (IS_SHOWCASE = 1, the voice-agent picks) or "sample" (IS_SAMPLE = 1)
 	//			$inthttpcode, $strerror: set by reference, for the page to say what went wrong
+	//			$intcached: true for the samples the API answers from its cache, without a key
 	//Returns: Decoded answer (array with "categories"), or null on any failure
 	global $strtext2sqlapibluedomainurl;
 	global $strtext2sqlapigreendomainurl;
@@ -4325,7 +4326,7 @@ function f_text2sqlsamples($strcolor,$strlang="en", $strset="showcase", &$inthtt
 	global $strtext2sqlapikeyvalue;
 
 	$strbaseurl=($strcolor=="Blue" ? $strtext2sqlapibluedomainurl : $strtext2sqlapigreendomainurl);
-	$strurl=rtrim($strbaseurl,"/")."/samples?".http_build_query(array("ui_language"=>$strlang, "set"=>$strset));
+	$strurl=rtrim($strbaseurl,"/")."/samples?".http_build_query(array("ui_language"=>$strlang, "set"=>$strset)+($intcached ? array("cached"=>"true") : array()));
 	$curl=curl_init();
 	curl_setopt_array($curl, array(
 		CURLOPT_URL => $strurl,

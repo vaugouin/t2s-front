@@ -21,12 +21,20 @@ echo "<script>".f_visionsamplesjs(
 //picture a run that identified it), under the categories that hold one; with it, the whole
 //tree, every sample whatever its evaluation state.
 $intsamplesshowall=f_pluginfilter("samples.showall",0);
-$arrsamplesanswer=f_apiget("/samples",array(
+$arrsamplesquery=array(
     "ui_language"=>$struilang,
     "passing"=>($intsamplesshowall ? "false" : "true"),
     "prune"=>($intsamplesshowall ? "false" : "true"),
     "simulate"=>"false",
-));
+);
+//A demo visitor without a key: only the samples the API answers from its cache, so that every link
+//works. An API that predates the parameter ignores it and lists them all; a sample that is not in
+//the cache then shows the key form.
+if (!empty($intt2scacheonly)) {
+    $arrsamplesquery["cached"]="true";
+    echo "<p class=\"t2s-byok-status\">".htmlspecialchars(get_movie_string('lib_byok_free_samples'),ENT_QUOTES,'UTF-8')." <a href=\"openai-key.php\">".htmlspecialchars(get_movie_string('lib_byok_free_samples_link'),ENT_QUOTES,'UTF-8')."</a></p>";
+}
+$arrsamplesanswer=f_apiget("/samples",$arrsamplesquery);
 //Start display as h2
 f_displaysamplescategories(is_array($arrsamplesanswer) ? ($arrsamplesanswer["categories"] ?? array()) : array(), 2);
 

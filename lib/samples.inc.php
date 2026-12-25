@@ -68,7 +68,9 @@ echo "</form>";
 
 $inthttpcode=0;
 $strerror="";
-$arranswer=f_text2sqlsamples($strapicolor, $struilang, $strsampleset, $inthttpcode, $strerror);
+//A demo visitor without a key only gets the samples the API answers from its cache
+$intsamplescached=(!empty($intbyok) && f_byokcacheonly($intbyok,f_text2sqlmodelstate($strapicolor)));
+$arranswer=f_text2sqlsamples($strapicolor, $struilang, $strsampleset, $inthttpcode, $strerror, $intsamplescached);
 if ($arranswer===null) {
 	echo "<p class=\"samples-error\">".f_htmlspecialchars(get_movie_string('lib_samples_api_error')." ".$strerror)."</p>";
 	f_footerdisplay();

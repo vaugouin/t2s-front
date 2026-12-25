@@ -413,14 +413,27 @@ $lngmaxLength=150;
 	//nothing but the hidden imageref would render a page with no result block at all, in silence,
 	//and the arrow fixed just above would look broken. The API validator has accepted a request
 	//that carries an image_ref alone.
-	if (($strsearch!="" || $strquestionhashed!="" || $strimageref!="") && !empty($intbyok) && count($arrt2smodelstate["providers"])==0) {
-		//Demo mode without any key: the question would be paid with the visitor's keys, and there
-		//is none yet. Ask for one here (the OpenAI form, with links to the two other providers),
+	//Demo mode, and no key that can pay for a new question: a typed question still goes to the API,
+	//without any key nor model, because an answer it holds in its cache calls no model and is served.
+	//Anything else comes back as "key required". A picture has to be read by a model: no call.
+	$intt2scacheonly=f_byokcacheonly($intbyok,$arrt2smodelstate);
+	$intt2skeyneeded=false;
+	$jsontext2sqlcached=null;
+	if ($intt2scacheonly && $strimageref!="") {
+		$intt2skeyneeded=true;
+	} elseif ($intt2scacheonly && ($strsearch!="" || $strquestionhashed!="")) {
+		//f_t2ssearchrequest() encodes quotes, "&" and ">". Decoded here, the question is the text of the
+		//sample again, the one the cache was filled with; the API receives it as JSON, not as SQL or HTML.
+		$jsontext2sqlcached=json_decode((string)f_movietext2sqlsearch(htmlspecialchars_decode($strsearch,ENT_QUOTES),$strquestionhashed,$lngpage),true);
+		$intt2skeyneeded=(count(f_mcmissingproviders($jsontext2sqlcached)["missing"])>0);
+	}
+	if ($intt2skeyneeded && count($arrt2smodelstate["providers"])==0) {
+		//Not in the cache, and no key yet. Ask for one (the OpenAI form, with links to the two others),
 		//and come back to this very search once it is saved.
 		if (!$intloadmore) {
 			echo f_byokformhtml(f_byokrequestpage(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : ""),get_movie_string('lib_byok_needed'),0);
 		}
-	} elseif (($strsearch!="" || $strquestionhashed!="" || $strimageref!="") && $arrt2smodelstate["embeddingsblocked"]) {
+	} elseif (($strsearch!="" || $strquestionhashed!="" || $strimageref!="") && $arrt2smodelstate["embeddingsblocked"] && ($intt2skeyneeded || !$intt2scacheonly)) {
 		//A key, but none that can pay for the embeddings (an Anthropic key alone: Anthropic has no
 		//embeddings model). The API would refuse the question; say why and where to add a key.
 		if (!$intloadmore) {
@@ -438,12 +451,17 @@ $lngmaxLength=150;
 		}
 	} elseif ($strsearch!="" || $strquestionhashed!="" || $strimageref!="") {
 		//A stored choice that needs a key no longer present: say which model is used instead.
-		if (!$intloadmore) {
+		//Not for an answer read from the cache, which uses none.
+		if (!$intloadmore && !$intt2scacheonly) {
 			echo f_text2sqlfallbackhtml($arrt2smodelstate["fallbacks"]);
 		}
 		//We display the result for the current page
-		$arrtext2sql=f_movietext2sqlsearch($strsearch,$strquestionhashed,$lngpage,$streemodel,$strt2smodel,$strcomplexmodel,$strresultentitymodel,$stranswermodel,$strimageref,$strvisionmodel,$strembeddingmodel);
-		$jsontext2sql=json_decode($arrtext2sql,true);
+		if ($intt2scacheonly) {
+			$jsontext2sql=$jsontext2sqlcached;
+		} else {
+			$arrtext2sql=f_movietext2sqlsearch($strsearch,$strquestionhashed,$lngpage,$streemodel,$strt2smodel,$strcomplexmodel,$strresultentitymodel,$stranswermodel,$strimageref,$strvisionmodel,$strembeddingmodel);
+			$jsontext2sql=json_decode($arrtext2sql,true);
+		}
 		if ($intdebug) {
 			echo "<br />";
 			print_r($jsontext2sql);
