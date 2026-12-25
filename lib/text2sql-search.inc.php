@@ -926,6 +926,13 @@ $lngmaxLength=150;
 										$strcellurl="nomination.php?nominationid=".$strvalue;
 									}
 									break;
+								case "ID_OCCUPATION":
+									if ($strrowurl=="") {
+										$strrowurl="occupation.php?occupationid=".f_stringtolong($strvalue);
+									} else {
+										$strcellurl="occupation.php?occupationid=".f_stringtolong($strvalue);
+									}
+									break;
 								case "ID_TECHNICAL":
 									if ($strrowurl=="") {
 										$strrowurl="technical.php?technicalid=".$strvalue;
@@ -1377,6 +1384,15 @@ $lngmaxLength=150;
 											$intisvisible=false;
 										}
 										break;
+									case "ID_OCCUPATION":
+										if ($lngcol==0) {
+											$strlabel=get_movie_string('lib_t2s_label_occupation');
+											$intisvisible=true;
+											$strresultkeycolumn=$strkey;
+										} else {
+											$intisvisible=false;
+										}
+										break;
 									case "ID_TECHNICAL":
 										if ($lngcol==0) {
 											$strlabel=get_movie_string('lib_t2s_label_technical');
@@ -1528,6 +1544,8 @@ $lngmaxLength=150;
 								case "NOMINATION_NAME":
 								case "NOMINATION_SOURCE":
 								case "NOMINATION_TYPE":
+								case "OCCUPATION_NAME":
+								case "OCCUPATION_NAME_FR":
 								case "TECHNICAL_TYPE":
 								case "WIKIPEDIA_IMAGE_PATH":
 								// Extra fields consumed by the hover-reveal overlay (E1), not rendered as standalone scrims
@@ -2249,6 +2267,34 @@ $lngmaxLength=150;
 										$strnomrating=isset($rstemprecord["IMDB_RATING"]) ? $rstemprecord["IMDB_RATING"] : "";
 										$strnomoverview=isset($rstemprecord["OVERVIEW"]) ? $rstemprecord["OVERVIEW"] : "";
 										$strcardreveal=f_buildcardreveal($strnominationname, $arrmeta, $strnomrating, $strnomoverview);
+										$strcell=$strcardmedia.$strcardtext.$strcardreveal;
+										break;
+									case "ID_OCCUPATION":
+										//An occupation has one picture, the lead image of its Wikipedia article.
+										$arrresultkeyvalues[]=$strvalue;
+										if ($strrowurl=="") {
+											$strrowurl="occupation.php?occupationid=".f_stringtolong($strvalue);
+										} else {
+											$strcellurl="occupation.php?occupationid=".f_stringtolong($strvalue);
+										}
+										$stroccupationname=isset($rstemprecord["OCCUPATION_NAME"]) ? trim((string)$rstemprecord["OCCUPATION_NAME"]) : "";
+										if ($struilang!="en" && isset($rstemprecord["OCCUPATION_NAME_FR"]) && trim((string)$rstemprecord["OCCUPATION_NAME_FR"])!="") {
+											$stroccupationname=trim((string)$rstemprecord["OCCUPATION_NAME_FR"]);
+										}
+										if ($stroccupationname=="") {
+											$stroccupationname="#".$strvalue;
+										}
+										$strimagepath=isset($rstemprecord["WIKIPEDIA_MAIN_IMAGE_URL"]) ? trim((string)$rstemprecord["WIKIPEDIA_MAIN_IMAGE_URL"]) : "";
+										if ($strimagepath=="") {
+											$strimagepath="/images/No_Image_Available.jpg";
+										}
+										$strcardmedia="<div class=\"search-poster-card-media\"><img src=\"".f_htmlattr($strimagepath)."\" alt=\"".f_htmlattr($stroccupationname)."\" title=\"".f_htmlattr($stroccupationname)."\" /></div>";
+										$strcardtext="<div class=\"search-poster-card-text\"><div class=\"search-poster-card-title\">".f_htmlspecialchars($stroccupationname)."</div></div>";
+										$arrmeta=array();
+										$lngoccupationpersoncount=isset($rstemprecord["PERSON_COUNT"]) ? (int)$rstemprecord["PERSON_COUNT"] : 0;
+										if ($lngoccupationpersoncount>0) { $arrmeta[]=$lngoccupationpersoncount." ".($struilang!="en" ? ($lngoccupationpersoncount>1 ? "personnes" : "personne") : ($lngoccupationpersoncount>1 ? "persons" : "person")); }
+										$stroccupationoverview=isset($rstemprecord["OVERVIEW"]) ? $rstemprecord["OVERVIEW"] : "";
+										$strcardreveal=f_buildcardreveal($stroccupationname, $arrmeta, "", $stroccupationoverview);
 										$strcell=$strcardmedia.$strcardtext.$strcardreveal;
 										break;
 									case "ID_TECHNICAL":

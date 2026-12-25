@@ -85,6 +85,7 @@ $arrsecondary=array(
 	array(array("ID_MOVEMENT"=>9,"MOVEMENT_NAME"=>"Nouvelle Vague"),"movement.php?movementid=9"),
 	array(array("ID_AWARD"=>10,"AWARD_NAME"=>"Oscar"),"award.php?awardid=10"),
 	array(array("ID_NOMINATION"=>11,"NOMINATION_NAME"=>"Best Picture"),"nomination.php?nominationid=11"),
+	array(array("ID_OCCUPATION"=>15,"OCCUPATION_NAME"=>"cinematographer"),"occupation.php?occupationid=15"),
 	array(array("ID_GROUP"=>12,"GROUP_NAME"=>"Monty Python"),"group.php?groupid=12"),
 	array(array("ID_DEATH"=>13,"DEATH_NAME"=>"Cancer"),"death.php?deathid=13"),
 	array(array("ID_TECHNICAL"=>14,"DESCRIPTION"=>"IMAX"),"technical.php?technicalid=14"),
@@ -97,6 +98,8 @@ $arrspec=f_samplescardspec(array("ID_TOPIC"=>5,"TOPIC_NAME"=>"Heist","POSTER_PAT
 f_check("secondary falls back to the Wikipedia image",$arrspec["image"],"https://upload.wikimedia.org/h.jpg");
 $arrspec=f_samplescardspec(array("ID_TOPIC"=>5,"TOPIC_NAME"=>"Heist","POSTER_PATH"=>"/t.jpg","WIKIPEDIA_IMAGE_PATH"=>"https://upload.wikimedia.org/h.jpg"),$arrbases);
 f_check("secondary prefers the TMDb poster",$arrspec["image"],"https://img/w342/t.jpg");
+$arrspec=f_samplescardspec(array("ID_OCCUPATION"=>15,"OCCUPATION_NAME"=>"cinematographer","WIKIPEDIA_MAIN_IMAGE_URL"=>"https://upload.wikimedia.org/c.jpg"),$arrbases);
+f_check("occupation takes the lead image of its article",$arrspec["image"],"https://upload.wikimedia.org/c.jpg");
 f_check("unknown row gives null",f_samplescardspec(array("ID_SOMETHING"=>1,"NAME"=>"?"),$arrbases),null);
 f_check("non-array row gives null",f_samplescardspec("x",$arrbases),null);
 $arrspec=f_samplescardspec(array("ID_MOVIE"=>"1&2"),$arrbases);

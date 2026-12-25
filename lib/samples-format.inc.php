@@ -233,6 +233,7 @@ function f_samplescardspec($arrrecord, $arrbases, $fnsynthetic=null) {
 		array("ID_MOVEMENT","MOVEMENT_NAME","movement","movement.php?movementid="),
 		array("ID_AWARD","AWARD_NAME","award","award.php?awardid="),
 		array("ID_NOMINATION","NOMINATION_NAME","nomination","nomination.php?nominationid="),
+		array("ID_OCCUPATION","OCCUPATION_NAME","occupation","occupation.php?occupationid="),
 		array("ID_GROUP","GROUP_NAME","group","group.php?groupid="),
 		array("ID_DEATH","DEATH_NAME","death","death.php?deathid="),
 		array("ID_TECHNICAL","DESCRIPTION","technical","technical.php?technicalid="),
@@ -246,6 +247,10 @@ function f_samplescardspec($arrrecord, $arrbases, $fnsynthetic=null) {
 		$strimage=f_samplesimageurl($fnvalue("POSTER_PATH"), $arrbases["poster"]);
 		if ($strimage=="") {
 			$strimage=f_samplesimageurl($fnvalue("WIKIPEDIA_IMAGE_PATH"), $arrbases["poster"]);
+		}
+		if ($strimage=="" && $strkind=="occupation") {
+			//Its only picture, the lead image of its Wikipedia article, has its own column
+			$strimage=f_samplesimageurl($fnvalue("WIKIPEDIA_MAIN_IMAGE_URL"), $arrbases["poster"]);
 		}
 		return array(
 			"kind"=>$strkind,

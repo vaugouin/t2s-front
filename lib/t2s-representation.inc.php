@@ -372,7 +372,7 @@ function f_t2srep_label_for_row($arrrecord, $arrcolumns, $strlang='en') {
 	foreach (array("EPISODE_TITLE", "SEASON_TITLE", "TITLE", "MOVIE_TITLE", "SERIE_TITLE", "PERSON_NAME",
 		"COMPANY_NAME", "NETWORK_NAME", "COLLECTION_NAME", "TOPIC_NAME", "LIST_NAME", "MOVEMENT_NAME",
 		"GENRE_NAME", "DESCRIPTION", "DESCRIPTION_FR", "GROUP_NAME", "DEATH_NAME", "AWARD_NAME",
-		"NOMINATION_NAME", "SOURCE_WORK_NAME", "ITEM_LABEL", "CONTENT_TITLE") as $strkey) {
+		"NOMINATION_NAME", "OCCUPATION_NAME", "SOURCE_WORK_NAME", "ITEM_LABEL", "CONTENT_TITLE") as $strkey) {
 		if (isset($arrrecord[$strkey]) && trim((string)$arrrecord[$strkey])!=="") {
 			return (string)$arrrecord[$strkey];
 		}
